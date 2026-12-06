@@ -2,6 +2,7 @@
 This submodule provides functionality for low-level image input/output functions.
 """
 
+import collections.abc
 import functools
 import glob
 import itertools
@@ -19,7 +20,12 @@ import numpy as np
 import dito.utils
 
 
-def load(filename, color=None, np_kwargs=None, czi_kwargs=None):
+def load(
+    filename: str | pathlib.Path,
+    color: bool | None = None,
+    np_kwargs: dict | None = None,
+    czi_kwargs: dict | None = None,
+) -> np.ndarray:
     """
     Load image from file given by `filename` and return NumPy array.
 
@@ -128,7 +134,11 @@ def load(filename, color=None, np_kwargs=None, czi_kwargs=None):
     return image
 
 
-def _load_czi(filename, keep_singleton_dimensions=False, keep_all_dimensions=False):
+def _load_czi(
+    filename: str | pathlib.Path,
+    keep_singleton_dimensions: bool = False,
+    keep_all_dimensions: bool = False,
+) -> np.ndarray:
     """
     Load a "*.czi" (Carl Zeiss Image) image from file given by `filename` and return NumPy array.
 
@@ -235,7 +245,10 @@ def _load_czi(filename, keep_singleton_dimensions=False, keep_all_dimensions=Fal
     return combined_image
 
 
-def load_multiple_iter(*args, color=None):
+def load_multiple_iter(
+    *args: str,
+    color: bool | None = None,
+) -> collections.abc.Iterator[np.ndarray]:
     """
     Iterator that loads all images whose filenames match a specified glob pattern.
 
@@ -258,7 +271,10 @@ def load_multiple_iter(*args, color=None):
         yield image
 
 
-def load_multiple(*args, color=None):
+def load_multiple(
+    *args: str,
+    color: bool | None = None,
+) -> list[np.ndarray]:
     """
     Load all images whose filenames match a specified glob pattern.
 
@@ -278,8 +294,13 @@ def load_multiple(*args, color=None):
 
 
 def save(
-    filename, image, mkdir=True, imwrite_params=None, np_kwargs=None, czi_kwargs=None
-):
+    filename: str | pathlib.Path,
+    image: np.ndarray,
+    mkdir: bool = True,
+    imwrite_params: tuple | None = None,
+    np_kwargs: dict | None = None,
+    czi_kwargs: dict | None = None,
+) -> None:
     """
     Save a NumPy array `image` as an image file at `filename`.
 
@@ -554,7 +575,7 @@ def _save_czi(
             czi.write_metadata(**metadata_kwargs)
 
 
-def save_tmp(image):
+def save_tmp(image: np.ndarray) -> str:
     """
     Save a NumPy array `image` as a temporary image file and return the file path.
 
@@ -582,7 +603,11 @@ def save_tmp(image):
     return filename
 
 
-def encode(image, extension="png", params=None):
+def encode(
+    image: np.ndarray,
+    extension: str = "png",
+    params: int | None = None,
+) -> bytes:
     """
     Encode the given `image` into a byte array which contains the same bytes
     as if the image would have been saved to a file.
@@ -622,7 +647,7 @@ def encode(image, extension="png", params=None):
     return array.tobytes()
 
 
-def decode(b, color=None):
+def decode(b: bytes, color: bool | None = None) -> np.ndarray:
     """
     Decode the image data from the given byte array `b` and return a NumPy array.
 
@@ -681,7 +706,7 @@ class CachedImageLoader:
     `dito.io.load` : The function that is wrapped by this class.
     """
 
-    def __init__(self, max_count=128):
+    def __init__(self, max_count: int = 128) -> None:
         """
         Create a new `CachedImageLoader` instance.
 
@@ -694,7 +719,11 @@ class CachedImageLoader:
         # decorate here, because maxsize can be specified by the user
         self.load = functools.lru_cache(maxsize=max_count, typed=True)(self.load)
 
-    def load(self, filename, color=None):
+    def load(
+        self,
+        filename: str | pathlib.Path,
+        color: bool | None = None,
+    ) -> np.ndarray:
         """
         Load an image from the specified file and return it as a NumPy array.
 
@@ -721,7 +750,7 @@ class CachedImageLoader:
         """
         return load(filename=filename, color=color)
 
-    def get_cache_info(self):
+    def get_cache_info(self) -> functools._CacheInfo:
         """
         Get information about the cache used by this `CachedImageLoader` instance.
 
@@ -736,7 +765,7 @@ class CachedImageLoader:
         """
         return self.load.cache_info()
 
-    def clear_cache(self):
+    def clear_cache(self) -> None:
         """
         Remove all items from the cache used by this `CachedImageLoader` instance.
         """
@@ -756,7 +785,13 @@ class VideoSaver:
     * images are converted to gray/color mode automatically
     """
 
-    def __init__(self, filename, codec="MJPG", fps=30.0, color=True):
+    def __init__(
+        self,
+        filename: str | pathlib.Path,
+        codec: str = "MJPG",
+        fps: float = 30.0,
+        color: bool = True,
+    ) -> None:
         """
         Initialize the `VideoSaver` object.
 
@@ -791,7 +826,7 @@ class VideoSaver:
         self.image_size = None
         self.writer = None
 
-    def __enter__(self):
+    def __enter__(self) -> "VideoSaver":
         """
         Enter the context.
 
@@ -802,7 +837,7 @@ class VideoSaver:
         """
         return self
 
-    def __exit__(self, *args, **kwargs):
+    def __exit__(self, *args: object, **kwargs: object) -> None:
         """
         Exit the context.
 
@@ -813,7 +848,7 @@ class VideoSaver:
         """
         self.save()
 
-    def get_fourcc(self):
+    def get_fourcc(self) -> int:
         """
         Return the FourCC code of the video codec.
 
@@ -824,7 +859,7 @@ class VideoSaver:
         """
         return cv2.VideoWriter_fourcc(*self.codec)
 
-    def init_writer(self, image_size):
+    def init_writer(self, image_size: tuple[int, int]) -> None:
         """
         Initialize the writer object.
 
@@ -843,7 +878,7 @@ class VideoSaver:
             isColor=self.color,
         )
 
-    def append(self, image):
+    def append(self, image: np.ndarray) -> None:
         """
         Add a frame to the video.
 
@@ -878,7 +913,7 @@ class VideoSaver:
         self.writer.write(image=image)
         self.frame_count += 1
 
-    def save(self):
+    def save(self) -> None:
         """
         Finish writing the video and release the writer object.
 
@@ -889,7 +924,7 @@ class VideoSaver:
         if self.writer is not None:
             self.writer.release()
 
-    def file_exists(self):
+    def file_exists(self) -> bool:
         """
         Check whether the output file already exists.
 
@@ -900,7 +935,7 @@ class VideoSaver:
         """
         return os.path.exists(path=self.filename)
 
-    def get_file_size(self):
+    def get_file_size(self) -> int:
         """
         Get the size of the output file.
 
@@ -911,7 +946,7 @@ class VideoSaver:
         """
         return os.path.getsize(filename=self.filename)
 
-    def print_summary(self, file=None):
+    def print_summary(self, file: object | None = None) -> None:
         """
         Print a summary of the output video to the given file object or to the console.
 
