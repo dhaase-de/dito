@@ -31,7 +31,13 @@ class Slider(abc.ABC):
         Indicates whether the value of the trackbar has changed since the last call to `get_raw_value()`.
     """
 
-    def __init__(self, window_name, name, initial_raw_value, max_raw_value):
+    def __init__(
+        self,
+        window_name: str | None,
+        name: str,
+        initial_raw_value: int,
+        max_raw_value: int,
+    ) -> None:
         """
         Set up and create the trackbar.
 
@@ -60,7 +66,7 @@ class Slider(abc.ABC):
         self.create_trackbar()
         self.changed = True
 
-    def callback(self, raw_value):
+    def callback(self, raw_value: int) -> None:
         """
         The callback function that is called whenever the slider value is changed.
 
@@ -73,13 +79,13 @@ class Slider(abc.ABC):
         self.changed = True
         self.custom_callback()
 
-    def custom_callback(self):
+    def custom_callback(self) -> None:
         """
         Custom callback function that can be overriden by the subclass.
         """
         pass
 
-    def create_trackbar(self):
+    def create_trackbar(self) -> None:
         """
         Creates the trackbar in the OpenCV highgui window.
         """
@@ -92,7 +98,7 @@ class Slider(abc.ABC):
             self.callback,
         )
 
-    def get_raw_value(self):
+    def get_raw_value(self) -> int:
         """
         Returns the current raw value of the slider.
 
@@ -104,7 +110,7 @@ class Slider(abc.ABC):
         self.changed = False
         return cv2.getTrackbarPos(trackbarname=self.name, winname=self.window_name)
 
-    def set_raw_value(self, raw_value):
+    def set_raw_value(self, raw_value: int) -> None:
         """
         Sets the raw value of the slider.
 
@@ -121,14 +127,14 @@ class Slider(abc.ABC):
             trackbarname=self.name, winname=self.window_name, pos=raw_value
         )
 
-    def reset(self):
+    def reset(self) -> None:
         """
         Resets the slider to its initial value.
         """
         self.set_raw_value(raw_value=self.initial_raw_value)
 
     @abc.abstractmethod
-    def raw_from_value(self, value):
+    def raw_from_value(self, value: object) -> int:
         """
         Abstract method that converts a high-level value (float, choice, etc.) to the raw integer trackbar value.
 
@@ -147,7 +153,7 @@ class Slider(abc.ABC):
         pass
 
     @abc.abstractmethod
-    def value_from_raw(self, raw_value):
+    def value_from_raw(self, raw_value: int) -> object:
         """
         Abstract method that converts a raw integer trackbar value to a high-level value (float, choice, etc.).
 
@@ -165,7 +171,7 @@ class Slider(abc.ABC):
         """
         pass
 
-    def get_value(self):
+    def get_value(self) -> object:
         """
         Returns the current high-level value of the slider.
 
@@ -177,7 +183,7 @@ class Slider(abc.ABC):
         raw_value = self.get_raw_value()
         return self.value_from_raw(raw_value=raw_value)
 
-    def set_value(self, value):
+    def set_value(self, value: object) -> None:
         """
         Sets the high-level value of the slider.
 
@@ -203,7 +209,13 @@ class ChoiceSlider(Slider):
         A list of choices to select from. Each choice can be of any type.
     """
 
-    def __init__(self, window_name, name, choices, initial_choice=None):
+    def __init__(
+        self,
+        window_name: str | None,
+        name: str,
+        choices: list,
+        initial_choice: object | None = None,
+    ) -> None:
         """
         Set up and create the choice slider.
 
@@ -230,7 +242,7 @@ class ChoiceSlider(Slider):
             max_raw_value=len(self.choices) - 1,
         )
 
-    def raw_from_value(self, value):
+    def raw_from_value(self, value: object) -> int:
         """
         Converts the high-level value (the choice) to the raw integer trackbar value.
 
@@ -246,7 +258,7 @@ class ChoiceSlider(Slider):
         """
         return self.choices.index(value)
 
-    def value_from_raw(self, raw_value):
+    def value_from_raw(self, raw_value: int) -> object:
         """
         Converts the raw integer trackbar value to a high-level value (the choice).
 
@@ -274,7 +286,12 @@ class BoolSlider(Slider):
     None.
     """
 
-    def __init__(self, window_name, name, initial_value=False):
+    def __init__(
+        self,
+        window_name: str | None,
+        name: str,
+        initial_value: bool = False,
+    ) -> None:
         """
         Set up and create the boolean slider.
 
@@ -294,7 +311,7 @@ class BoolSlider(Slider):
             max_raw_value=1,
         )
 
-    def raw_from_value(self, value):
+    def raw_from_value(self, value: bool) -> int:
         """
         Converts the high-level value (the boolean value) to the raw integer trackbar value.
 
@@ -310,7 +327,7 @@ class BoolSlider(Slider):
         """
         return 1 if value else 0
 
-    def value_from_raw(self, raw_value):
+    def value_from_raw(self, raw_value: int) -> bool:
         """
         Converts the raw integer trackbar value to a high-level value (the boolean value).
 
@@ -341,7 +358,14 @@ class IntegerSlider(Slider):
         The maximum value of the slider.
     """
 
-    def __init__(self, window_name, name, min_value, max_value, initial_value=None):
+    def __init__(
+        self,
+        window_name: str | None,
+        name: str,
+        min_value: int,
+        max_value: int,
+        initial_value: int | str | None = None,
+    ) -> None:
         """
         Set up and create the integer slider.
 
@@ -375,7 +399,7 @@ class IntegerSlider(Slider):
             max_raw_value=self.max_value - self.min_value,
         )
 
-    def resolve_initial_value(self, initial_value):
+    def resolve_initial_value(self, initial_value: int | str | None) -> int:
         """
         Resolve the initial value of the slider.
 
@@ -410,7 +434,7 @@ class IntegerSlider(Slider):
             return (self.max_value - self.min_value) // 2 + self.min_value
         raise RuntimeError(f"Invalid initial value '{initial_value}'")
 
-    def raw_from_value(self, value):
+    def raw_from_value(self, value: int) -> int:
         """
         Converts the high-level value to the raw integer trackbar value.
 
@@ -426,7 +450,7 @@ class IntegerSlider(Slider):
         """
         return value - self.min_value
 
-    def value_from_raw(self, raw_value):
+    def value_from_raw(self, raw_value: int) -> int:
         """
         Converts a raw integer trackbar value to the high-level value.
 
@@ -459,13 +483,13 @@ class FloatSlider(Slider):
 
     def __init__(
         self,
-        window_name,
-        name,
-        min_value,
-        max_value,
-        value_count=101,
-        initial_value=None,
-    ):
+        window_name: str | None,
+        name: str,
+        min_value: float,
+        max_value: float,
+        value_count: int = 101,
+        initial_value: float | str | None = None,
+    ) -> None:
         """
         Set up and create the float slider.
 
@@ -507,7 +531,7 @@ class FloatSlider(Slider):
             max_raw_value=self.value_count - 1,
         )
 
-    def resolve_initial_value(self, initial_value):
+    def resolve_initial_value(self, initial_value: float | str | None) -> float:
         """
         Resolve the initial value of the slider.
 
@@ -538,7 +562,7 @@ class FloatSlider(Slider):
             return (self.max_value - self.min_value) * 0.5 + self.min_value
         raise RuntimeError(f"Invalid initial value '{initial_value}'")
 
-    def raw_from_value(self, value):
+    def raw_from_value(self, value: float) -> int:
         """
         Converts the high-level value (the float value) to the raw integer trackbar value.
 
@@ -561,7 +585,7 @@ class FloatSlider(Slider):
             )
         )
 
-    def value_from_raw(self, raw_value):
+    def value_from_raw(self, raw_value: int) -> float:
         """
         Converts the raw integer trackbar value to a high-level value (the float value).
 
