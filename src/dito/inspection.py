@@ -29,7 +29,11 @@ __all__ = [
 ]
 
 
-def info(image, extended=False, minimal=False):
+def info(
+    image: np.ndarray,
+    extended: bool = False,
+    minimal: bool = False,
+) -> "collections.OrderedDict[str, object]":
     """
     Returns an ordered dictionary containing info about the given image.
 
@@ -93,7 +97,13 @@ def info(image, extended=False, minimal=False):
     return result
 
 
-def pinfo(*args, extended_=False, minimal_=False, file_=None, **kwargs):
+def pinfo(
+    *args: np.ndarray | str | pathlib.Path,
+    extended_: bool = False,
+    minimal_: bool = False,
+    file_: object | None = None,
+    **kwargs: np.ndarray | str | pathlib.Path,
+) -> None:
     """
     Prints info about the given images.
 
@@ -153,7 +163,7 @@ def pinfo(*args, extended_=False, minimal_=False, file_=None, **kwargs):
     )
 
 
-def hist(image, bin_count=256):
+def hist(image: np.ndarray, bin_count: int = 256) -> np.ndarray:
     """
     Return the histogram of the specified image.
 
@@ -204,8 +214,13 @@ def hist(image, bin_count=256):
 
 
 def phist(
-    image, bin_count=25, height=8, bar_symbol="#", background_symbol=" ", col_sep="."
-):
+    image: np.ndarray,
+    bin_count: int = 25,
+    height: int = 8,
+    bar_symbol: str = "#",
+    background_symbol: str = " ",
+    col_sep: str = ".",
+) -> None:
     """
     Print the histogram of the given image.
 
@@ -246,7 +261,11 @@ def phist(
 #
 
 
-def hash_readable(readable, cutoff_position=None, return_hex=True):
+def hash_readable(
+    readable: object,
+    cutoff_position: int | None = None,
+    return_hex: bool = True,
+) -> str | bytes:
     """
     Calculate the SHA-512 hash value of a readable object.
 
@@ -286,7 +305,11 @@ def hash_readable(readable, cutoff_position=None, return_hex=True):
     return digest[:cutoff_position]
 
 
-def hash_bytes(bytes_, cutoff_position=None, return_hex=True):
+def hash_bytes(
+    bytes_: bytes,
+    cutoff_position: int | None = None,
+    return_hex: bool = True,
+) -> str | bytes:
     """
     Calculate the SHA-512 hash value of a `bytes` object.
 
@@ -312,7 +335,11 @@ def hash_bytes(bytes_, cutoff_position=None, return_hex=True):
     )
 
 
-def hash_file(path, cutoff_position=None, return_hex=True):
+def hash_file(
+    path: str,
+    cutoff_position: int | None = None,
+    return_hex: bool = True,
+) -> str | bytes:
     """
     Calculate the SHA-512 hash value of a file.
 
@@ -337,7 +364,11 @@ def hash_file(path, cutoff_position=None, return_hex=True):
         )
 
 
-def hash_image(image, cutoff_position=None, return_hex=True):
+def hash_image(
+    image: np.ndarray,
+    cutoff_position: int | None = None,
+    return_hex: bool = True,
+) -> str | bytes:
     """
     Calculate the SHA-512 hash value of an image.
 
@@ -365,7 +396,11 @@ def hash_image(image, cutoff_position=None, return_hex=True):
     return hash_readable(bytes_, cutoff_position=cutoff_position, return_hex=return_hex)
 
 
-def hash_image_any_row_order(image, cutoff_position=None, return_hex=True):
+def hash_image_any_row_order(
+    image: np.ndarray,
+    cutoff_position: int | None = None,
+    return_hex: bool = True,
+) -> str | bytes:
     """
     Calculate the SHA-512 hash value of an image which is invariant regarding the order of the rows.
 
@@ -399,7 +434,11 @@ def hash_image_any_row_order(image, cutoff_position=None, return_hex=True):
     )
 
 
-def hash_image_any_col_order(image, cutoff_position=None, return_hex=True):
+def hash_image_any_col_order(
+    image: np.ndarray,
+    cutoff_position: int | None = None,
+    return_hex: bool = True,
+) -> str | bytes:
     """
     Calculate the SHA-512 hash value of an image which is invariant regarding the order of the columns.
 
@@ -433,7 +472,11 @@ def hash_image_any_col_order(image, cutoff_position=None, return_hex=True):
     )
 
 
-def hash_image_any_pixel_order(image, cutoff_position=None, return_hex=True):
+def hash_image_any_pixel_order(
+    image: np.ndarray,
+    cutoff_position: int | None = None,
+    return_hex: bool = True,
+) -> str | bytes:
     """
     Calculate the SHA-512 hash value of an image which is invariant regarding the order of the pixels.
 
