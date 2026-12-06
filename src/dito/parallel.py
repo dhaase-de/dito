@@ -2,13 +2,14 @@
 This submodule provides functionality for parallelizing image processing.
 """
 
+import collections.abc
 import multiprocessing as mp
 
 
 __all__ = ["mp_starmap"]
 
 
-def _star_wrapper(arg):
+def _star_wrapper(arg: tuple[collections.abc.Callable, tuple]) -> object:
     """
     Internal helper function used to allow multiple arguments for functions
     called by `mp_starmap`.
@@ -18,8 +19,13 @@ def _star_wrapper(arg):
 
 
 def mp_starmap(
-    func, argss, process_count=None, chunksize=1, pbar_func=None, pbar_kwargs=None
-):
+    func: collections.abc.Callable,
+    argss: collections.abc.Iterable[tuple],
+    process_count: int | None = None,
+    chunksize: int = 1,
+    pbar_func: collections.abc.Callable | None = None,
+    pbar_kwargs: dict | None = None,
+) -> list:
     """
     Run `func(*argss[0])`, `func(*argss[1])`, ... in parallel and return the
     results as list in the same order.
