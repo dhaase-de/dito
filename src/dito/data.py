@@ -6,6 +6,7 @@ import os.path
 import random
 
 import cv2
+import numpy
 import numpy as np
 
 import dito.io
@@ -200,18 +201,23 @@ RESOURCES_FILENAMES = {
 #
 
 
-def constant_image(size=(512, 288), color=(0, 255, 0), dtype=np.uint8):
+def constant_image(
+    size: tuple[int, int] = (512, 288),
+    color: tuple[int, ...] = (0, 255, 0),
+    dtype: np.dtype = np.uint8,
+) -> np.ndarray:
     """
     Return an image where all pixels have the same color.
 
     Parameters
     ----------
-    size : tuple of int, optional
+    size : 2-tuple of int, optional
         The size (width, height) of the output image. Default is (512, 288).
     color : tuple of int, optional
         The color of the image as a tuple of values for each color channel. Default is (0, 255, 0).
-    dtype : data-type, optional
-        The desired data type of the output image. Default is np.uint8.
+        Can handle arbitrary color channel numbers.
+    dtype : numpy.dtype, optional
+        The desired data type of the output image. Default is numpy.uint8.
 
     Returns
     -------
@@ -228,19 +234,19 @@ def constant_image(size=(512, 288), color=(0, 255, 0), dtype=np.uint8):
 
 
 def grid(
-    size=(512, 288),
-    grid_size=16,
-    background_color=(0,),
-    grid_color=(255,),
-    offset=None,
-    dtype=np.uint8,
+    size: tuple[int, int] = (512, 288),
+    grid_size: int = 16,
+    background_color: tuple[int, ...] = (0,),
+    grid_color: tuple[int, ...] = (255,),
+    offset: tuple[int, int] | None = None,
+    dtype: numpy.dtype = np.uint8,
 ):
     """
     Return an image of the given `size` containing regular grid lines.
 
     Parameters
     ----------
-    size : tuple of int, optional
+    size : 2-tuple of int, optional
         The size (width, height) of the output image. Default is (512, 288).
     grid_size : int, optional
         The size of the grid blocks. Default is 16.
@@ -248,9 +254,9 @@ def grid(
         The background color of the image. Default is (0,).
     grid_color : tuple of int, optional
         The color of the grid lines. Default is (255,).
-    offset : tuple of int, optional
+    offset : 2-tuple of int, optional
         The offset of the grid lines from the top-left corner of the image. Default is None.
-    dtype : data-type, optional
+    dtype : numpy.dtype, optional
         The desired data type of the output image. Default is np.uint8.
 
     Returns
@@ -276,7 +282,12 @@ def grid(
     return image
 
 
-def checkerboard(size=(512, 288), block_size=16, low=0, high=255):
+def checkerboard(
+    size: tuple[int, int] = (512, 288),
+    block_size: int = 16,
+    low: int = 0,
+    high: int = 255,
+) -> numpy.ndarray:
     """
     Return a grayscale image of the given `size` containing a checkerboard grid.
 
@@ -284,7 +295,7 @@ def checkerboard(size=(512, 288), block_size=16, low=0, high=255):
 
     Parameters
     ----------
-    size : tuple of int, optional
+    size : 2-tuple of int, optional
         The size (width, height) of the output image. Default is (512, 288).
     block_size : int, optional
         The size of the checkerboard squares. Default is 16.
@@ -307,13 +318,16 @@ def checkerboard(size=(512, 288), block_size=16, low=0, high=255):
     return image
 
 
-def background_checkerboard(size=(512, 288), block_size=16):
+def background_checkerboard(
+    size: tuple[int, int] = (512, 288),
+    block_size: int = 16,
+) -> np.ndarray:
     """
     Return a grayscale image of the given `size` containing a checkerboard grid of light and dark gray squares.
 
     Parameters
     ----------
-    size : tuple of int, optional
+    size : 2-tuple of int, optional
         The size (width, height) of the output image. Default is (512, 288).
     block_size : int, optional
         The size of the checkerboard squares. Default is 16.
@@ -326,11 +340,13 @@ def background_checkerboard(size=(512, 288), block_size=16):
     return checkerboard(size=size, block_size=block_size, low=80, high=120)
 
 
-def xslope(height=32, width=256, dtype=np.uint8):
+def xslope(
+    height: int = 32,
+    width: int = 256,
+    dtype: np.dtype = np.uint8,
+) -> np.ndarray:
     """
-    Return a grayscale image containing values increasing from 0 to 255 along the x axis.
-
-    For dtypes other than uint8, the values range from
+    Return a grayscale image containing values increasing from min to max along the x axis.
 
     Parameters
     ----------
@@ -338,8 +354,8 @@ def xslope(height=32, width=256, dtype=np.uint8):
         The height of the output image. Default is 32.
     width : int, optional
         The width of the output image. Default is 256.
-    dtype : data-type, optional
-        The desired data type of the output image. Default is np.uint8.
+    dtype : numpy.dtype, optional
+        The desired data type of the output image. Default is `numpy.uint8`.
 
     Returns
     -------
@@ -355,9 +371,13 @@ def xslope(height=32, width=256, dtype=np.uint8):
     return slope
 
 
-def yslope(width=32, height=256, dtype=np.uint8):
+def yslope(
+    width: int = 32,
+    height: int = 256,
+    dtype: np.dtype = np.uint8,
+) -> np.ndarray:
     """
-    Return a grayscale image containing values increasing from 0 to 255 along the y axis.
+    Return a grayscale image containing values increasing from min to max along the y axis.
 
     Parameters
     ----------
@@ -365,8 +385,8 @@ def yslope(width=32, height=256, dtype=np.uint8):
         The width of the output image. Default is 32.
     height : int, optional
         The height of the output image. Default is 256.
-    dtype : data-type, optional
-        The desired data type of the output image. Default is np.uint8.
+    dtype : numpy.dtype, optional
+        The desired data type of the output image. Default is `numpy.uint8`.
 
     Returns
     -------
@@ -377,8 +397,11 @@ def yslope(width=32, height=256, dtype=np.uint8):
 
 
 def random_image(
-    size=(512, 288), color=True, dtype=np.uint8, use_standard_library=False
-):
+    size: tuple[int, int] = (512, 288),
+    color: bool = True,
+    dtype: np.dtype = np.uint8,
+    use_standard_library: bool = False,
+) -> np.ndarray:
     """
     Return a random image of the given `size` and `dtype`.
 
@@ -386,15 +409,15 @@ def random_image(
 
     Parameters
     ----------
-    size : tuple of int, optional
+    size : 2-tuple of int, optional
         The size (width, height) of the output image. Default is (512, 288).
     color : bool, optional
         If True, the image will have 3 channels representing BGR. Otherwise, it will be grayscale. Default is True.
-    dtype : data-type, optional
+    dtype : numpy.dtype, optional
         The desired data type of the output image. Default is np.uint8.
     use_standard_library : bool, optional
         If True, the random values will be generated using the Python standard library's `random` module. Otherwise,
-        NumPy's `np.random.rand()` function will be used. Default is False.
+        NumPy's `numpy.random.rand()` function will be used. Default is False.
 
     Returns
     -------
@@ -415,7 +438,7 @@ def random_image(
     return dito.core.convert(image=image_random, dtype=dtype)
 
 
-def test_image_segments():
+def test_image_segments() -> np.ndarray:
     """
     Create a test image with segments of circles, squares, ellipses and rectangles.
 
@@ -529,15 +552,19 @@ class DitoTestImageGeneratorV1:
         The generated image.
     """
 
-    def __init__(self, size, dtype):
+    def __init__(
+        self,
+        size: tuple[int, int],
+        dtype: np.dtype,
+    ):
         """
         Create an instance of the class `DitoTestImageGeneratorV1`.
 
         Parameters
         ----------
-        size : tuple
+        size : 2-tuple of int
             The size (width, height) of the image to be generated.
-        dtype : dtype
+        dtype : numpy.dtype
             The data type of the image to be generated.
         """
 
@@ -582,7 +609,10 @@ class DitoTestImageGeneratorV1:
         if self.min_inner_count >= 8:
             self.draw_rotation_indicators()
 
-    def adapt_color_for_dtype(self, color):
+    def adapt_color_for_dtype(
+        self,
+        color: int | tuple[int, ...],
+    ) -> int | tuple[int, ...]:
         """
         Internal helper function.
 
@@ -595,7 +625,8 @@ class DitoTestImageGeneratorV1:
 
         Returns
         -------
-        int or tuple of
+        int or tuple of ints
+            The adapted color.
         """
         try:
             len(color)
@@ -622,7 +653,7 @@ class DitoTestImageGeneratorV1:
         else:
             return color
 
-    def calculate_grid_parameters(self):
+    def calculate_grid_parameters(self) -> tuple:
         """
         Internal helper function.
 
@@ -654,7 +685,7 @@ class DitoTestImageGeneratorV1:
         ]
         return (grid_offset, grid_inner_offset, grid_inner_count)
 
-    def get_grid_coords(self, index_x, index_y):
+    def get_grid_coords(self, index_x, index_y) -> tuple:
         """
         Internal helper function.
 
@@ -680,12 +711,12 @@ class DitoTestImageGeneratorV1:
             index_x = index_x % self.grid_inner_count[0]
         if index_y < 0:
             index_y = index_y % self.grid_inner_count[1]
-        return [
+        return tuple(
             self.grid_inner_offset[n_dim] + [index_x, index_y][n_dim] * self.grid_size
             for n_dim in range(2)
-        ]
+        )
 
-    def generate_base_image(self):
+    def generate_base_image(self) -> np.ndarray:
         """
         Internal helper function.
 
@@ -719,7 +750,7 @@ class DitoTestImageGeneratorV1:
         image = dito.core.as_channels(b=image_y, g=image_x, r=image_grid)
         return image
 
-    def draw_center_crosshair(self):
+    def draw_center_crosshair(self) -> None:
         """
         Internal helper function.
 
@@ -740,7 +771,7 @@ class DitoTestImageGeneratorV1:
                 line_type=cv2.LINE_8,
             )
 
-    def draw_rulers(self):
+    def draw_rulers(self) -> None:
         """
         Internal helper function.
 
@@ -770,7 +801,7 @@ class DitoTestImageGeneratorV1:
                         self.line_color[n_channel]
                     )
 
-    def draw_corner_identifier_texts(self):
+    def draw_corner_identifier_texts(self) -> None:
         """
         Internal helper function.
 
@@ -818,7 +849,7 @@ class DitoTestImageGeneratorV1:
             **text_kwargs,
         )
 
-    def draw_gray_slopes(self):
+    def draw_gray_slopes(self) -> None:
         """
         Internal helper function.
 
@@ -918,7 +949,7 @@ class DitoTestImageGeneratorV1:
                     dito.core.as_color(image=slope_image)
                 )
 
-    def draw_color_areas(self):
+    def draw_color_areas(self) -> None:
         """
         Internal helper function.
 
@@ -1054,7 +1085,7 @@ class DitoTestImageGeneratorV1:
                 **text_kwargs,
             )
 
-    def draw_rotation_indicators(self):
+    def draw_rotation_indicators(self) -> None:
         """
         Internal helper function.
 
@@ -1088,7 +1119,7 @@ class DitoTestImageGeneratorV1:
                     lineType=cv2.LINE_AA,
                 )
 
-    def draw_checkerboard_patterns(self):
+    def draw_checkerboard_patterns(self) -> None:
         """
         Internal helper function.
 
@@ -1111,15 +1142,18 @@ class DitoTestImageGeneratorV1:
                 )
 
 
-def dito_test_image_v1(size=(384, 256), dtype=np.uint8):
+def dito_test_image_v1(
+    size: tuple[int, int] = (384, 256),
+    dtype: np.dtype = np.uint8,
+) -> np.ndarray:
     """
     Wrapper function that returns a test image generated by the `DitoTestImageGeneratorV1` class.
 
     Parameters
     ----------
-    size : tuple of int, optional
+    size : 2-tuple of int, optional
         The size (width, height) of the image to generate. Default is `(384, 256)`.
-    dtype : data type, optional
+    dtype : numpy.dtype, optional
         The data type of the image. Default is `numpy.uint8`.
 
     Returns
@@ -1139,7 +1173,7 @@ def dito_test_image_v1(size=(384, 256), dtype=np.uint8):
 #
 
 
-def pm5544():
+def pm5544() -> np.ndarray:
     """
     Return image of the PM5544 test pattern.
 
@@ -1154,7 +1188,7 @@ def pm5544():
     return dito.io.load(filename=RESOURCES_FILENAMES["image:PM5544"])
 
 
-def usc_sipi_beans():
+def usc_sipi_beans() -> np.ndarray:
     """
     Returns the USC-SIPI database's image 4.1.07 ("Jelly beans").
 
