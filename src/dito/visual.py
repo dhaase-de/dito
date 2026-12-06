@@ -27,13 +27,13 @@ DEFAULT_WINDOW_NAME = "dito.show"
 
 
 def random_color(
-    min_hue=0,
-    max_hue=180,
-    min_saturation=128,
-    max_saturation=255,
-    min_value=128,
-    max_value=255,
-):
+    min_hue: int = 0,
+    max_hue: int = 180,
+    min_saturation: int = 128,
+    max_saturation: int = 255,
+    min_value: int = 128,
+    max_value: int = 255,
+) -> tuple[int, ...]:
     """
     Generate a random BGR color with HSV values within given ranges.
 
@@ -80,7 +80,7 @@ def random_color(
     return dito.core.hsv_to_bgr(image_or_color=random_hsv)
 
 
-def max_distant_color(color):
+def max_distant_color(color: tuple[int, ...]) -> tuple[int, ...]:
     """
     Return the maximally distant uint8 color for a given uint8 color.
 
@@ -111,7 +111,7 @@ def max_distant_color(color):
     return tuple(255 if item <= 127 else 0 for item in color)
 
 
-def get_colormap(name):
+def get_colormap(name: str) -> np.ndarray:
     """
     Return the colormap of the specified name.
 
@@ -152,7 +152,7 @@ def get_colormap(name):
     raise ValueError(f"Unknown colormap '{name}'")
 
 
-def is_colormap(colormap):
+def is_colormap(colormap: np.ndarray) -> bool:
     """
     Return `True` if `colormap` is an OpenCV-compatible colormap.
 
@@ -176,7 +176,7 @@ def is_colormap(colormap):
     return True
 
 
-def create_colormap(colors):
+def create_colormap(colors: dict | tuple) -> np.ndarray:
     """
     Create a colormap by interpolating between a given set of anchor colors.
 
@@ -247,7 +247,7 @@ def create_colormap(colors):
     return colormap
 
 
-def colorize(image, colormap):
+def colorize(image: np.ndarray, colormap: str | np.ndarray) -> np.ndarray:
     """
     Colorize the input `image` using the specified `colormap`.
 
@@ -295,7 +295,7 @@ def colorize(image, colormap):
     return cv2.LUT(src=image, lut=colormap)
 
 
-def gamma(image, exponent):
+def gamma(image: np.ndarray, exponent: float) -> np.ndarray:
     """
     Apply the gamma transform with the given `exponent` on the given `image`.
 
@@ -335,7 +335,13 @@ def gamma(image, exponent):
 #
 
 
-def stack(images, padding=0, background_color=0, dtype=None, gray=None):
+def stack(
+    images: list | tuple,
+    padding: int = 0,
+    background_color: int = 0,
+    dtype: np.dtype | None = None,
+    gray: bool | None = None,
+) -> np.ndarray:
     """
     Arrange multiple images side-by-side into one image.
 
@@ -487,7 +493,12 @@ def stack(images, padding=0, background_color=0, dtype=None, gray=None):
     return stacked_image
 
 
-def astack(images, aspect=1.77, padding=0, **stack_kwargs):
+def astack(
+    images: list | tuple,
+    aspect: float = 1.77,
+    padding: int = 0,
+    **stack_kwargs: object,
+) -> np.ndarray:
     """
     Arranges the given images side-by-side into an image with an aspect ratio as close as possible to `aspect`.
 
@@ -551,7 +562,7 @@ def astack(images, aspect=1.77, padding=0, **stack_kwargs):
     return stack(images=rows, padding=padding, **stack_kwargs)
 
 
-def stack_channels(image, mode="row", **kwargs):
+def stack_channels(image: np.ndarray, mode: str = "row", **kwargs: object) -> np.ndarray:
     """
     Arrange the channels of the given image side-by-side into one image.
 
@@ -600,7 +611,13 @@ def stack_channels(image, mode="row", **kwargs):
         raise ValueError(f"Invalid mode: '{mode}'")
 
 
-def insert(target_image, source_image, position=(0, 0), anchor="lt", source_mask=None):
+def insert(
+    target_image: np.ndarray,
+    source_image: np.ndarray,
+    position: tuple[float, float] = (0, 0),
+    anchor: str = "lt",
+    source_mask: np.ndarray | float | None = None,
+) -> np.ndarray:
     """
     Insert `source_image` into `target_image` at the specified `position`.
 
@@ -786,7 +803,11 @@ def insert(target_image, source_image, position=(0, 0), anchor="lt", source_mask
     return target_image
 
 
-def overlay(target_image, source_image, source_mask=None):
+def overlay(
+    target_image: np.ndarray,
+    source_image: np.ndarray,
+    source_mask: np.ndarray | float | None = None,
+) -> np.ndarray:
     """
     Overlay the source image onto the target image using the specified mask.
 
@@ -815,7 +836,11 @@ def overlay(target_image, source_image, source_mask=None):
     )
 
 
-def overlay_constant(target_image, source_color, source_mask):
+def overlay_constant(
+    target_image: np.ndarray,
+    source_color: tuple,
+    source_mask: np.ndarray | float,
+) -> np.ndarray:
     """
     Overlay a constant color image onto a target image using a source mask.
 
@@ -1004,7 +1029,7 @@ class Font:
     BACKGROUND_BRIGHT_WHITE = "\033[107m"
 
     @staticmethod
-    def _COLOR_BGR(b, g, r, foreground=True):
+    def _COLOR_BGR(b: int, g: int, r: int, foreground: bool = True) -> str:
         """
         Generate an ANSI escape code for the specified BGR text color.
 
@@ -1030,7 +1055,7 @@ class Font:
         return f"\033[{38 if foreground else 48};2;{r};{g};{b}m"
 
     @classmethod
-    def FOREGROUND_BGR(cls, b, g, r):
+    def FOREGROUND_BGR(cls, b: int, g: int, r: int) -> str:
         """
         Generate an ANSI escape code for the specified BGR text foreground color.
 
@@ -1051,7 +1076,7 @@ class Font:
         return cls._COLOR_BGR(b=b, g=g, r=r, foreground=True)
 
     @classmethod
-    def BACKGROUND_BGR(cls, b, g, r):
+    def BACKGROUND_BGR(cls, b: int, g: int, r: int) -> str:
         """
         Generate an ANSI escape code for the specified BGR text background color.
 
@@ -1092,7 +1117,7 @@ class MonospaceBitmapFont(Font):
         are sub-dictionaries with keys 'regular' and 'bold', each containing the corresponding image as a NumPy array.
     """
 
-    def __init__(self, filename):
+    def __init__(self, filename: str | pathlib.Path) -> None:
         """
         Initialize a new `MonospaceBitmapFont` object.
 
@@ -1109,7 +1134,7 @@ class MonospaceBitmapFont(Font):
         )
 
     @classmethod
-    def init_from_name(cls, name):
+    def init_from_name(cls, name: str) -> "MonospaceBitmapFont":
         """
         Instantiate a `MonospaceBitmapFont` object from a given font name.
 
@@ -1139,7 +1164,12 @@ class MonospaceBitmapFont(Font):
         return cls(filename=filename)
 
     @classmethod
-    def save_df2(cls, filename, char_images_regular, char_images_bold):
+    def save_df2(
+        cls,
+        filename: str | pathlib.Path,
+        char_images_regular: dict,
+        char_images_bold: dict,
+    ) -> None:
         """
         Save the given character images in dito's own monospace bitmap font format ('df2').
 
@@ -1177,7 +1207,7 @@ class MonospaceBitmapFont(Font):
         dito.io.save(filename=filename, image=out_image)
 
     @classmethod
-    def load_df2(cls, filename):
+    def load_df2(cls, filename: str | pathlib.Path) -> tuple[int, int, dict]:
         """
         Load the font from dito's own monospace bitmap font format ("df2").
 
@@ -1218,7 +1248,7 @@ class MonospaceBitmapFont(Font):
         return (char_width, char_height, char_images)
 
     @staticmethod
-    def get_supported_char_codes():
+    def get_supported_char_codes() -> tuple[int, ...]:
         """
         Get the character codes of all characters that are supported by the font.
 
@@ -1242,7 +1272,7 @@ class MonospaceBitmapFont(Font):
         return codes
 
     @classmethod
-    def get_supported_chars(cls):
+    def get_supported_chars(cls) -> tuple[str, ...]:
         """
         Get all characters that are supported by the font.
 
@@ -1254,7 +1284,7 @@ class MonospaceBitmapFont(Font):
         codes = cls.get_supported_char_codes()
         return tuple(chr(code) for code in codes)
 
-    def get_char_image(self, char, style="regular"):
+    def get_char_image(self, char: str, style: str = "regular") -> np.ndarray:
         """
         Get the image of a specific character.
 
@@ -1280,8 +1310,11 @@ class MonospaceBitmapFont(Font):
 
     @staticmethod
     def parse_message(
-        raw_message, initial_style, initial_foreground_color, initial_background_color
-    ):
+        raw_message: str,
+        initial_style: str,
+        initial_foreground_color: tuple[int, int, int],
+        initial_background_color: tuple[int, int, int] | None,
+    ) -> dict:
         """
         Parses a raw message with escape sequences and returns a dictionary containing the message contents.
 
@@ -1483,24 +1516,24 @@ class MonospaceBitmapFont(Font):
 
     def render_into_image(
         self,
-        target_image,
-        message,
-        position,
-        anchor,
-        style,
-        foreground_color,
-        background_color,
-        background_as_outline,
-        border_color,
-        border,
-        margin,
-        padding,
-        opacity,
-        alignment,
-        scale,
-        rotation,
-        shrink_to_width,
-    ):
+        target_image: np.ndarray,
+        message: str,
+        position: tuple[int, int],
+        anchor: str,
+        style: str,
+        foreground_color: tuple[int, int, int],
+        background_color: tuple[int, int, int] | None,
+        background_as_outline: bool,
+        border_color: tuple[int, int, int],
+        border: int | tuple[int, int, int, int],
+        margin: int | tuple[int, int, int, int],
+        padding: int | tuple[int, int],
+        opacity: float | None,
+        alignment: str,
+        scale: float | tuple[int, int] | None,
+        rotation: int | float | None,
+        shrink_to_width: int | None,
+    ) -> np.ndarray:
         """
         Render a text message with a specific style and color into an image.
 
@@ -1840,25 +1873,25 @@ class MonospaceBitmapFont(Font):
 
 
 def text(
-    image,
-    message,
-    position=(0.0, 0.0),
-    anchor="lt",
-    font="source-25",
-    style="regular",
-    color=(235, 235, 235),
-    background_color=(45, 45, 45),
-    background_as_outline=False,
-    border_color=(255, 255, 255),
-    border=(0, 0, 0, 0),
-    margin=(0, 0, 0, 0),
-    padding=(0, 0),
-    opacity=1.0,
-    alignment="left",
-    scale=None,
-    rotation=None,
-    shrink_to_width=None,
-):
+    image: np.ndarray,
+    message: str,
+    position: tuple[float, float] = (0.0, 0.0),
+    anchor: str = "lt",
+    font: "MonospaceBitmapFont | str" = "source-25",
+    style: str = "regular",
+    color: tuple[int, int, int] = (235, 235, 235),
+    background_color: tuple[int, int, int] | None = (45, 45, 45),
+    background_as_outline: bool = False,
+    border_color: tuple[int, int, int] = (255, 255, 255),
+    border: int | tuple[int, int, int, int] = (0, 0, 0, 0),
+    margin: int | tuple[int, int, int, int] = (0, 0, 0, 0),
+    padding: int | tuple[int, int] = (0, 0),
+    opacity: float | None = 1.0,
+    alignment: str = "left",
+    scale: float | tuple[int, int] | None = None,
+    rotation: int | float | None = None,
+    shrink_to_width: int | None = None,
+) -> np.ndarray:
     """
     Render a text `message` into `image`.
 
@@ -1948,7 +1981,7 @@ def text(
 #
 
 
-def get_screenres(fallback=(1920, 1080)):
+def get_screenres(fallback: tuple[int, int] = (1920, 1080)) -> tuple[int, int]:
     """
     Return the resolution (width, height) of the screen in pixels.
 
@@ -1981,7 +2014,7 @@ def get_screenres(fallback=(1920, 1080)):
     return (width, height)
 
 
-def qkeys():
+def qkeys() -> tuple[int, int]:
     """
     Return a tuple of key codes corresponding to key presses indicating the desire to quit (`<ESC>`, `q`).
 
@@ -2004,8 +2037,12 @@ def qkeys():
 
 
 def prepare_for_display(
-    image, scale=None, normalize_mode=None, normalize_kwargs=dict(), colormap=None
-):
+    image: np.ndarray | list | tuple,
+    scale: float | tuple[int, int] | None = None,
+    normalize_mode: str | None = None,
+    normalize_kwargs: dict = dict(),
+    colormap: str | None = None,
+) -> np.ndarray:
     """
     Prepare `image` (or a list or a list of lists of images) for being
     displayed on the screen (or similar purposes).
@@ -2078,7 +2115,7 @@ def prepare_for_display(
     return image
 
 
-def showr(*args, **kwargs):
+def showr(*args: object, **kwargs: object) -> int:
     """
     Same as `show`, but with `raise_on_qkey=True`.
 
@@ -2097,17 +2134,17 @@ def showr(*args, **kwargs):
 
 
 def show(
-    image,
-    wait=0,
-    scale=None,
-    normalize_mode=None,
-    normalize_kwargs=dict(),
-    colormap=None,
-    window_name=DEFAULT_WINDOW_NAME,
-    close_window=False,
-    engine=None,
-    raise_on_qkey=False,
-):
+    image: np.ndarray | list | tuple,
+    wait: int = 0,
+    scale: float | tuple[int, int] | None = None,
+    normalize_mode: str | None = None,
+    normalize_kwargs: dict = dict(),
+    colormap: str | None = None,
+    window_name: str = DEFAULT_WINDOW_NAME,
+    close_window: bool = False,
+    engine: str | None = None,
+    raise_on_qkey: bool = False,
+) -> int:
     """
     Display the image on the screen.
 
@@ -2269,11 +2306,11 @@ class MultiShow:
 
     def __init__(
         self,
-        window_name="dito.MultiShow",
-        close_window=False,
-        engine="cv2",
-        save_dir=None,
-    ):
+        window_name: str = "dito.MultiShow",
+        close_window: bool = False,
+        engine: str = "cv2",
+        save_dir: str | None = None,
+    ) -> None:
         """
         Initializes a new MultiShow object.
 
@@ -2299,7 +2336,7 @@ class MultiShow:
         self.save_dir = save_dir
         self.images = []
 
-    def save(self, n_image, verbose=True):
+    def save(self, n_image: int, verbose: bool = True) -> None:
         """
         Save the `n_image`-th image to a file.
 
@@ -2323,7 +2360,7 @@ class MultiShow:
         if verbose:
             print(f"Saved image {n_image + 1}/{len(self.images)} to file '{filename}'")
 
-    def save_all(self, **kwargs):
+    def save_all(self, **kwargs: object) -> None:
         """
         Save all images to files.
 
@@ -2339,7 +2376,7 @@ class MultiShow:
         for n_image in range(len(self.images)):
             self.save(n_image=n_image, **kwargs)
 
-    def _show(self, image, wait, engine):
+    def _show(self, image: np.ndarray, wait: int, engine: str) -> int:
         """
         Internal method used to actually show an image on the screen.
 
@@ -2375,15 +2412,15 @@ class MultiShow:
 
     def show(
         self,
-        image,
-        wait=0,
-        scale=None,
-        normalize_mode=None,
-        normalize_kwargs=dict(),
-        colormap=None,
-        keep=True,
-        hide=False,
-    ):
+        image: np.ndarray | list | tuple,
+        wait: int = 0,
+        scale: float | tuple[int, int] | None = None,
+        normalize_mode: str | None = None,
+        normalize_kwargs: dict = dict(),
+        colormap: str | None = None,
+        keep: bool = True,
+        hide: bool = False,
+    ) -> int:
         """
         Show `image` on the screen, just as `dito.visual.show` would.
 
@@ -2419,7 +2456,7 @@ class MultiShow:
         else:
             return -1
 
-    def reshow(self, n_image, wait=0):
+    def reshow(self, n_image: int, wait: int = 0) -> int:
         """
         Re-show a specific image from the stored images.
 
@@ -2437,7 +2474,7 @@ class MultiShow:
         """
         return self._show(image=self.images[n_image], wait=wait, engine=self.engine)
 
-    def reshow_interactive(self):
+    def reshow_interactive(self) -> None:
         """
         Re-show all stored images of this `MultiShow` instance interactively.
 
