@@ -5,6 +5,7 @@ This submodule provides utility functions.
 import collections
 import datetime
 import os
+import pathlib
 import tempfile
 
 import cv2
@@ -16,7 +17,7 @@ import numpy as np
 #
 
 
-def cv2_version():
+def cv2_version() -> tuple[int, ...]:
     """
     Return the version number of OpenCV as a tuple of integers.
 
@@ -34,7 +35,13 @@ def cv2_version():
 #
 
 
-def get_validated_tuple(x, type_, count, min_value=None, max_value=None):
+def get_validated_tuple(
+    x: object,
+    type_: type,
+    count: int,
+    min_value: object | None = None,
+    max_value: object | None = None,
+) -> tuple:
     """
     Validates and returns a tuple of scalars regarding type, element count and
     min/max values.
@@ -112,7 +119,7 @@ def get_validated_tuple(x, type_, count, min_value=None, max_value=None):
 #
 
 
-def adaptive_round(number, digit_count=4):
+def adaptive_round(number: int | float, digit_count: int = 4) -> int | float:
     """
     Rounds a number to the first `digit_count` digits after the appearance of
     the first non-zero digit.
@@ -156,7 +163,7 @@ def adaptive_round(number, digit_count=4):
 #
 
 
-def mkdir(dirname):
+def mkdir(dirname: str | pathlib.Path) -> None:
     """
     Create the given directory if it does not already exist.
 
@@ -174,7 +181,7 @@ def mkdir(dirname):
     os.makedirs(dirname, exist_ok=True)
 
 
-def get_temp_dir(prefix):
+def get_temp_dir(prefix: str) -> tempfile.TemporaryDirectory:
     """
     Creates and returns temporary directory.
 
@@ -193,7 +200,7 @@ def get_temp_dir(prefix):
     return tempfile.TemporaryDirectory(prefix=prefix)
 
 
-def human_bytes(byte_count):
+def human_bytes(byte_count: int) -> str:
     """
     Formats a given `byte_count` into a human-readable string.
 
@@ -243,7 +250,7 @@ def human_bytes(byte_count):
         return f"{count:.2f} {unit}"
 
 
-def is_ascii(s):
+def is_ascii(s: str) -> bool:
     """
     Returns `True` if the given string `s` only contains ASCII chars.
 
@@ -284,7 +291,12 @@ def is_ascii(s):
 #
 
 
-def now_str(mode="compact", date=True, time=True, microtime=True):
+def now_str(
+    mode: str = "compact",
+    date: bool = True,
+    time: bool = True,
+    microtime: bool = True,
+) -> str:
     """
     Return the current date and/or time as string in the specified format.
 
@@ -356,7 +368,7 @@ def now_str(mode="compact", date=True, time=True, microtime=True):
     return datetime.datetime.now().strftime(fmt)
 
 
-def ftable(rows, first_row_is_header=False):
+def ftable(rows: list[tuple], first_row_is_header: bool = False) -> str:
     """
     Format the data specified in `rows` as a table string.
 
@@ -403,7 +415,11 @@ def ftable(rows, first_row_is_header=False):
     return "\n".join(lines)
 
 
-def ptable(rows, ftable_kwargs=None, print_kwargs=None):
+def ptable(
+    rows: list[tuple],
+    ftable_kwargs: dict | None = None,
+    print_kwargs: dict | None = None,
+) -> None:
     """
     Print the data specified in `rows` as table.
 
