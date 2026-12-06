@@ -2,6 +2,7 @@
 This submodule provides functionality for basic image processing.
 """
 
+import collections.abc
 import itertools
 import math
 import operator
@@ -18,7 +19,7 @@ import dito.visual
 #
 
 
-def argmin(image):
+def argmin(image: np.ndarray) -> tuple:
     """
     Compute the coordinates of the minimum value in the image.
 
@@ -40,7 +41,7 @@ def argmin(image):
     return np.unravel_index(np.argmin(image), image.shape)
 
 
-def argmax(image):
+def argmax(image: np.ndarray) -> tuple:
     """
     Compute the coordinates of the maximum value in the image.
 
@@ -62,7 +63,10 @@ def argmax(image):
     return np.unravel_index(np.argmax(image), image.shape)
 
 
-def nms_iter(image, peak_radius):
+def nms_iter(
+    image: np.ndarray,
+    peak_radius: int,
+) -> collections.abc.Iterator[dict]:
     """
     Iterate through peaks in the image using non-maximum suppression (NMS).
 
@@ -129,7 +133,12 @@ def nms_iter(image, peak_radius):
         }
 
 
-def nms(image, peak_radius, max_peak_count=1000, rel_max_value=0.1):
+def nms(
+    image: np.ndarray,
+    peak_radius: int,
+    max_peak_count: int = 1000,
+    rel_max_value: float = 0.1,
+) -> list[dict]:
     """
     Perform non-maximum suppression (NMS) to extract peaks from the image.
 
@@ -187,7 +196,13 @@ def nms(image, peak_radius, max_peak_count=1000, rel_max_value=0.1):
     return peaks
 
 
-def clipped_diff(image1, image2, scale=None, offset=None, apply_abs=False):
+def clipped_diff(
+    image1: np.ndarray,
+    image2: np.ndarray,
+    scale: float | None = None,
+    offset: float | None = None,
+    apply_abs: bool = False,
+) -> np.ndarray:
     """
     Compute the clipped difference between two images.
 
@@ -242,7 +257,7 @@ def clipped_diff(image1, image2, scale=None, offset=None, apply_abs=False):
     return diff.astype(dtype)
 
 
-def abs_diff(image1, image2):
+def abs_diff(image1: np.ndarray, image2: np.ndarray) -> np.ndarray:
     """
     Compute the absolute difference between two images.
 
@@ -267,7 +282,7 @@ def abs_diff(image1, image2):
     )
 
 
-def shifted_diff(image1, image2):
+def shifted_diff(image1: np.ndarray, image2: np.ndarray) -> np.ndarray:
     """
     Compute the shifted difference between two images.
 
@@ -297,7 +312,7 @@ def shifted_diff(image1, image2):
     )
 
 
-def gaussian_blur(image, sigma):
+def gaussian_blur(image: np.ndarray, sigma: float) -> np.ndarray:
     """
     Apply Gaussian blur to an image.
 
@@ -321,7 +336,7 @@ def gaussian_blur(image, sigma):
     return cv2.GaussianBlur(src=image, ksize=None, sigmaX=sigma)
 
 
-def median_blur(image, kernel_size):
+def median_blur(image: np.ndarray, kernel_size: int) -> np.ndarray:
     """
     Apply a median filter to an image.
 
@@ -340,7 +355,11 @@ def median_blur(image, kernel_size):
     return cv2.medianBlur(src=image, ksize=kernel_size)
 
 
-def clahe(image, clip_limit=None, tile_grid_size=None):
+def clahe(
+    image: np.ndarray,
+    clip_limit: float | None = None,
+    tile_grid_size: tuple[int, int] | None = None,
+) -> np.ndarray:
     """
     Apply Contrast Limited Adaptive Histogram Equalization (CLAHE) to an image.
 
@@ -369,7 +388,7 @@ def clahe(image, clip_limit=None, tile_grid_size=None):
 #
 
 
-def otsu(image):
+def otsu(image: np.ndarray) -> tuple[float, np.ndarray]:
     """
     Perform Otsu thresholding on a grayscale image.
 
@@ -402,7 +421,7 @@ def otsu(image):
     return (theta, image2)
 
 
-def otsu_theta(image):
+def otsu_theta(image: np.ndarray) -> float:
     """
     Compute the Otsu threshold for a grayscale image.
 
@@ -423,7 +442,7 @@ def otsu_theta(image):
     return theta
 
 
-def otsu_image(image):
+def otsu_image(image: np.ndarray) -> np.ndarray:
     """
     Threshold a grayscale image using the Otsu method.
 
@@ -449,7 +468,7 @@ def otsu_image(image):
 #
 
 
-def morpho_op_kernel(shape, size):
+def morpho_op_kernel(shape: int, size: int | tuple[int, ...]) -> np.ndarray:
     """
     Create a morphological operation kernel.
 
@@ -474,8 +493,13 @@ def morpho_op_kernel(shape, size):
 
 
 def morpho_op(
-    image, operation, shape=cv2.MORPH_ELLIPSE, size=3, anchor=(-1, -1), iterations=1
-):
+    image: np.ndarray,
+    operation: int,
+    shape: int = cv2.MORPH_ELLIPSE,
+    size: int | tuple[int, ...] = 3,
+    anchor: tuple[int, int] = (-1, -1),
+    iterations: int = 1,
+) -> np.ndarray:
     """
     Apply a morphological operation to an image.
 
@@ -518,7 +542,7 @@ def morpho_op(
     )
 
 
-def dilate(image, **kwargs):
+def dilate(image: np.ndarray, **kwargs: object) -> np.ndarray:
     """
     Apply morphological dilation to an image.
 
@@ -537,7 +561,7 @@ def dilate(image, **kwargs):
     return morpho_op(image=image, operation=cv2.MORPH_DILATE, **kwargs)
 
 
-def erode(image, **kwargs):
+def erode(image: np.ndarray, **kwargs: object) -> np.ndarray:
     """
     Apply morphological erosion to an image.
 
@@ -556,7 +580,7 @@ def erode(image, **kwargs):
     return morpho_op(image=image, operation=cv2.MORPH_ERODE, **kwargs)
 
 
-def morpho_open(image, **kwargs):
+def morpho_open(image: np.ndarray, **kwargs: object) -> np.ndarray:
     """
     Apply morphological opening to an image.
 
@@ -575,7 +599,7 @@ def morpho_open(image, **kwargs):
     return morpho_op(image=image, operation=cv2.MORPH_OPEN, **kwargs)
 
 
-def morpho_close(image, **kwargs):
+def morpho_close(image: np.ndarray, **kwargs: object) -> np.ndarray:
     """
     Apply morphological closing to an image.
 
@@ -594,7 +618,7 @@ def morpho_close(image, **kwargs):
     return morpho_op(image=image, operation=cv2.MORPH_CLOSE, **kwargs)
 
 
-def blackhat(image, **kwargs):
+def blackhat(image: np.ndarray, **kwargs: object) -> np.ndarray:
     """
     Apply the morphological blackhat operation to an image.
 
@@ -613,7 +637,7 @@ def blackhat(image, **kwargs):
     return morpho_op(image=image, operation=cv2.MORPH_BLACKHAT, **kwargs)
 
 
-def tophat(image, **kwargs):
+def tophat(image: np.ndarray, **kwargs: object) -> np.ndarray:
     """
     Apply the morphological tophat operation to an image.
 
@@ -637,7 +661,13 @@ def tophat(image, **kwargs):
 #
 
 
-def dog(image, sigma1, sigma2, return_raw=False, colormap=None):
+def dog(
+    image: np.ndarray,
+    sigma1: float,
+    sigma2: float,
+    return_raw: bool = False,
+    colormap: str | None = None,
+) -> np.ndarray:
     """
     Apply the difference of Gaussians (DoG) operation to an image.
 
@@ -675,7 +705,7 @@ def dog(image, sigma1, sigma2, return_raw=False, colormap=None):
         return result
 
 
-def dog_interactive(image, colormap=None):
+def dog_interactive(image: np.ndarray, colormap: str | None = None) -> None:
     """
     Display an interactive window for exploring the difference of Gaussians (DoG) of an image.
 
@@ -752,7 +782,7 @@ class Contour:
         in the contour. Each row contains the `(x, y)` coordinates of a point.
     """
 
-    def __init__(self, points):
+    def __init__(self, points: np.ndarray) -> None:
         """
         Parameters
         ----------
@@ -762,7 +792,7 @@ class Contour:
         """
         self.points = points
 
-    def __len__(self):
+    def __len__(self) -> int:
         """
         Return the number of points in the contour.
 
@@ -773,7 +803,7 @@ class Contour:
         """
         return len(self.points)
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         """
         Check if two contours are equal.
 
@@ -795,7 +825,7 @@ class Contour:
 
         return np.array_equal(self.points, other.points)
 
-    def copy(self):
+    def copy(self) -> "Contour":
         """
         Return a copy of the current instance of the `Contour` class.
 
@@ -806,7 +836,7 @@ class Contour:
         """
         return Contour(points=self.points.copy())
 
-    def get_center(self):
+    def get_center(self) -> np.ndarray:
         """
         Return the center point `(x, y)` of the contour.
 
@@ -817,7 +847,7 @@ class Contour:
         """
         return np.mean(self.points, axis=0)
 
-    def get_center_x(self):
+    def get_center_x(self) -> float:
         """
         Return the x-coordinate of the center point of the contour.
 
@@ -828,7 +858,7 @@ class Contour:
         """
         return np.mean(self.points[:, 0])
 
-    def get_center_y(self):
+    def get_center_y(self) -> float:
         """
         Return the y-coordinate of the center point of the contour.
 
@@ -839,7 +869,7 @@ class Contour:
         """
         return np.mean(self.points[:, 1])
 
-    def get_min_x(self):
+    def get_min_x(self) -> float:
         """
         Return the minimum x-coordinate of the contour.
 
@@ -850,7 +880,7 @@ class Contour:
         """
         return np.min(self.points[:, 0])
 
-    def get_max_x(self):
+    def get_max_x(self) -> float:
         """
         Return the maximum x-coordinate of the contour.
 
@@ -861,7 +891,7 @@ class Contour:
         """
         return np.max(self.points[:, 0])
 
-    def get_width(self):
+    def get_width(self) -> float:
         """
         Return the width of the contour.
 
@@ -872,7 +902,7 @@ class Contour:
         """
         return self.get_max_x() - self.get_min_x()
 
-    def get_min_y(self):
+    def get_min_y(self) -> float:
         """
         Return the minimum y-coordinate of the contour.
 
@@ -883,7 +913,7 @@ class Contour:
         """
         return np.min(self.points[:, 1])
 
-    def get_max_y(self):
+    def get_max_y(self) -> float:
         """
         Return the maximum y-coordinate of the contour.
 
@@ -894,7 +924,7 @@ class Contour:
         """
         return np.max(self.points[:, 1])
 
-    def get_height(self):
+    def get_height(self) -> float:
         """
         Return the height of the contour.
 
@@ -905,7 +935,7 @@ class Contour:
         """
         return self.get_max_y() - self.get_min_y()
 
-    def get_area(self, mode="draw"):
+    def get_area(self, mode: str = "draw") -> float:
         """
         Compute the area of the contour.
 
@@ -933,7 +963,7 @@ class Contour:
         else:
             raise ValueError(f"Invalid value for argument 'mode': '{mode}'")
 
-    def get_perimeter(self):
+    def get_perimeter(self) -> float:
         """
         Compute the perimeter of the contour.
 
@@ -944,7 +974,7 @@ class Contour:
         """
         return cv2.arcLength(curve=self.points, closed=True)
 
-    def get_circularity(self):
+    def get_circularity(self) -> float:
         """
         Compute the circularity of the contour.
 
@@ -957,7 +987,7 @@ class Contour:
         r_perimeter = self.get_perimeter() / (2.0 * np.pi)
         return r_area / r_perimeter
 
-    def get_ellipse(self):
+    def get_ellipse(self) -> tuple:
         """
         Fit an ellipse to the contour.
 
@@ -970,7 +1000,7 @@ class Contour:
         """
         return cv2.fitEllipse(points=self.points)
 
-    def get_eccentricity(self):
+    def get_eccentricity(self) -> float:
         """
         Calculate the eccentricity of the contour.
 
@@ -986,7 +1016,7 @@ class Contour:
         eccentricity = math.sqrt(1.0 - (semi_minor_axis / semi_major_axis) ** 2)
         return eccentricity
 
-    def get_moments(self):
+    def get_moments(self) -> dict:
         """
         Calculate the moments of the contour.
 
@@ -1000,7 +1030,7 @@ class Contour:
         """
         return cv2.moments(array=self.points, binaryImage=False)
 
-    def get_hu_moments(self, log=True):
+    def get_hu_moments(self, log: bool = True) -> np.ndarray:
         """
         Calculate the seven Hu moments for the contour.
 
@@ -1026,7 +1056,11 @@ class Contour:
         else:
             return hu_moments
 
-    def shift(self, offset_x=None, offset_y=None):
+    def shift(
+        self,
+        offset_x: float | None = None,
+        offset_y: float | None = None,
+    ) -> None:
         """
         Shift the contour by a given offset along the x and/or y axis.
 
@@ -1047,8 +1081,14 @@ class Contour:
             self.points[:, 1] += offset_y
 
     def draw(
-        self, image, color, thickness=1, filled=True, antialias=False, offset=None
-    ):
+        self,
+        image: np.ndarray,
+        color: tuple,
+        thickness: int = 1,
+        filled: bool = True,
+        antialias: bool = False,
+        offset: tuple | list | np.ndarray | None = None,
+    ) -> None:
         """
         Draw the contour into an existing image.
 
@@ -1084,8 +1124,13 @@ class Contour:
         )
 
     def draw_standalone(
-        self, color, thickness=1, filled=True, antialias=False, border=0
-    ):
+        self,
+        color: tuple | list | np.ndarray,
+        thickness: int = 1,
+        filled: bool = True,
+        antialias: bool = False,
+        border: int = 0,
+    ) -> np.ndarray:
         """
         Draw the contour as a standalone image.
 
@@ -1138,7 +1183,7 @@ class ContourList:
         The list of contours stored in the ContourList object.
     """
 
-    def __init__(self, contours_):
+    def __init__(self, contours_: list[Contour]) -> None:
         """
         Parameters
         ----------
@@ -1147,7 +1192,7 @@ class ContourList:
         """
         self.contours = contours_
 
-    def __len__(self):
+    def __len__(self) -> int:
         """
         Return the number of contours.
 
@@ -1158,7 +1203,7 @@ class ContourList:
         """
         return len(self.contours)
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         """
         Check if two ContourList objects are equal.
 
@@ -1189,7 +1234,7 @@ class ContourList:
 
         return True
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: int) -> Contour:
         """
         Return the contour object at the specified index.
 
@@ -1205,7 +1250,7 @@ class ContourList:
         """
         return self.contours[key]
 
-    def copy(self):
+    def copy(self) -> "ContourList":
         """
         Return a copy of the ContourList object.
 
@@ -1217,7 +1262,12 @@ class ContourList:
         contours_copy = [contour.copy() for contour in self.contours]
         return ContourList(contours_=contours_copy)
 
-    def filter(self, func, min_value=None, max_value=None):
+    def filter(
+        self,
+        func: collections.abc.Callable,
+        min_value: float | None = None,
+        max_value: float | None = None,
+    ) -> None:
         """
         Filter the contour list based on a given function and range of values.
 
@@ -1255,7 +1305,11 @@ class ContourList:
             contours_filtered.append(contour)
         self.contours = contours_filtered
 
-    def filter_center_x(self, min_value=None, max_value=None):
+    def filter_center_x(
+        self,
+        min_value: float | None = None,
+        max_value: float | None = None,
+    ) -> None:
         """
         Filter the list of contours by the x-coordinate of their centers.
 
@@ -1281,7 +1335,11 @@ class ContourList:
             max_value=max_value,
         )
 
-    def filter_center_y(self, min_value=None, max_value=None):
+    def filter_center_y(
+        self,
+        min_value: float | None = None,
+        max_value: float | None = None,
+    ) -> None:
         """
         Filter the list of contours by the y-coordinate of their centers.
 
@@ -1307,7 +1365,12 @@ class ContourList:
             max_value=max_value,
         )
 
-    def filter_area(self, min_value=None, max_value=None, mode="draw"):
+    def filter_area(
+        self,
+        min_value: float | None = None,
+        max_value: float | None = None,
+        mode: str = "draw",
+    ) -> None:
         """
         Filter the list of contours by their area.
 
@@ -1335,7 +1398,11 @@ class ContourList:
             max_value=max_value,
         )
 
-    def filter_perimeter(self, min_value=None, max_value=None):
+    def filter_perimeter(
+        self,
+        min_value: float | None = None,
+        max_value: float | None = None,
+    ) -> None:
         """
         Filter the list of contours by their perimeters.
 
@@ -1361,7 +1428,11 @@ class ContourList:
             max_value=max_value,
         )
 
-    def filter_circularity(self, min_value=None, max_value=None):
+    def filter_circularity(
+        self,
+        min_value: float | None = None,
+        max_value: float | None = None,
+    ) -> None:
         """
         Filter the list of contours by their circularity.
 
@@ -1387,7 +1458,7 @@ class ContourList:
             max_value=max_value,
         )
 
-    def find_largest(self, return_index=True):
+    def find_largest(self, return_index: bool = True) -> int | Contour | None:
         """
         Return the contour (or the contour index) with the largest area.
 
@@ -1419,7 +1490,12 @@ class ContourList:
             else:
                 return self.contours[argmax_area]
 
-    def draw_all(self, image, colors=None, **kwargs):
+    def draw_all(
+        self,
+        image: np.ndarray,
+        colors: list[tuple] | None = None,
+        **kwargs: object,
+    ) -> None:
         """
         Draw all the contours into an image using a different color for each contour.
 
@@ -1463,7 +1539,7 @@ class ContourFinder(ContourList):
         The contours found in the input image.
     """
 
-    def __init__(self, image):
+    def __init__(self, image: np.ndarray) -> None:
         """
         Initialize a `ContourFinder` instance and find contours in the given `image`.
 
@@ -1479,7 +1555,7 @@ class ContourFinder(ContourList):
         super().__init__(contours_=contours_)
 
     @staticmethod
-    def find_contours(image):
+    def find_contours(image: np.ndarray) -> list[Contour]:
         """
         Find the contours in the given `image`.
 
@@ -1506,7 +1582,7 @@ class ContourFinder(ContourList):
         return [Contour(points=contour_raw[:, 0, :]) for contour_raw in contours_raw]
 
 
-def contours(image):
+def contours(image: np.ndarray) -> ContourList:
     """
     Find and return all contours in the given image.
 
@@ -1539,7 +1615,11 @@ class VoronoiPartition(ContourList):
         The list of Voronoi facets, each represented as a `Contour` object.
     """
 
-    def __init__(self, image_size, points):
+    def __init__(
+        self,
+        image_size: tuple[int, int],
+        points: np.ndarray,
+    ) -> None:
         """
         Initialize a `VoronoiPartition` instance from a set of input points.
 
@@ -1554,7 +1634,10 @@ class VoronoiPartition(ContourList):
         super().__init__(contours_=contours_)
 
     @staticmethod
-    def get_facets(image_size, points):
+    def get_facets(
+        image_size: tuple[int, int],
+        points: np.ndarray,
+    ) -> list[Contour]:
         """
         Calculate the Voronoi partition based on the given points.
 
@@ -1577,7 +1660,7 @@ class VoronoiPartition(ContourList):
         return [Contour(voronoi_facet) for voronoi_facet in voronoi_facets]
 
 
-def voronoi(image_size, points):
+def voronoi(image_size: tuple[int, int], points: np.ndarray) -> list[Contour]:
     """
     Compute the Voronoi partition of a set of input points.
 
