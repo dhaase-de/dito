@@ -13,8 +13,15 @@ sqrt_05 = np.sqrt(0.5)
 
 
 def draw_circle(
-    image, center, radius, color, thickness, line_type, start_angle=None, end_angle=None
-):
+    image: np.ndarray,
+    center: tuple[int, int],
+    radius: int,
+    color: tuple[int, ...],
+    thickness: int,
+    line_type: int,
+    start_angle: float | None = None,
+    end_angle: float | None = None,
+) -> None:
     """
     Draw a circle or an arc of a circle into the given image.
 
@@ -78,16 +85,16 @@ def draw_circle(
 
 
 def draw_ring(
-    image,
-    center,
-    radius1,
-    radius2,
-    color,
-    thickness,
-    line_type,
-    start_angle=None,
-    end_angle=None,
-):
+    image: np.ndarray,
+    center: tuple[int, int],
+    radius1: int,
+    radius2: int,
+    color: tuple[int, ...],
+    thickness: int,
+    line_type: int,
+    start_angle: float | None = None,
+    end_angle: float | None = None,
+) -> None:
     """
     Draw a ring (an annulus) into the given image.
 
@@ -161,7 +168,14 @@ def draw_ring(
         )
 
 
-def draw_rectangle(image, point1, point2, color, thickness, line_type):
+def draw_rectangle(
+    image: np.ndarray,
+    point1: tuple[float, float],
+    point2: tuple[float, float],
+    color: tuple[int, ...],
+    thickness: int,
+    line_type: int,
+) -> None:
     """
     Draw a rectangle into the given image.
 
@@ -201,7 +215,13 @@ def draw_rectangle(image, point1, point2, color, thickness, line_type):
     )
 
 
-def draw_polygon(image, points, color, thickness, line_type):
+def draw_polygon(
+    image: np.ndarray,
+    points: list[tuple[float, float]],
+    color: tuple[int, ...],
+    thickness: int,
+    line_type: int,
+) -> None:
     """
     Draw a polygon into the given image.
 
@@ -245,8 +265,15 @@ def draw_polygon(image, points, color, thickness, line_type):
 
 
 def draw_regular_polygon(
-    image, point_count, position, radius, color, thickness, line_type, angle_offset=0.0
-):
+    image: np.ndarray,
+    point_count: int,
+    position: tuple[float, float],
+    radius: float,
+    color: tuple[int, ...],
+    thickness: int,
+    line_type: int,
+    angle_offset: float = 0.0,
+) -> None:
     """
     Draw a regular polygon (e.g., a triangle, square, pentagon) into the given image.
 
@@ -301,16 +328,16 @@ def draw_regular_polygon(
 
 
 def draw_regular_star(
-    image,
-    point_count,
-    position,
-    radius_outer,
-    radius_inner,
-    color,
-    thickness,
-    line_type,
-    angle_offset=0.0,
-):
+    image: np.ndarray,
+    point_count: int,
+    position: tuple[float, float],
+    radius_outer: float,
+    radius_inner: float,
+    color: tuple[int, ...],
+    thickness: int,
+    line_type: int,
+    angle_offset: float = 0.0,
+) -> None:
     """
     Draw a regular star shape into the given image.
 
@@ -374,8 +401,15 @@ def draw_regular_star(
 
 
 def draw_regular_skeleton(
-    image, point_count, position, radius, color, thickness, line_type, angle_offset=0.0
-):
+    image: np.ndarray,
+    point_count: int,
+    position: tuple[float, float],
+    radius: float,
+    color: tuple[int, ...],
+    thickness: int,
+    line_type: int,
+    angle_offset: float = 0.0,
+) -> None:
     """
     Draw a regular polygon skeleton into the given image.
 
@@ -431,8 +465,14 @@ def draw_regular_skeleton(
 
 
 def draw_symbol(
-    image, symbol, position, radius=4, color=None, thickness=1, line_type=cv2.LINE_AA
-):
+    image: np.ndarray,
+    symbol: str,
+    position: tuple[float, float],
+    radius: float = 4,
+    color: tuple[int, ...] | None = None,
+    thickness: int = 1,
+    line_type: int = cv2.LINE_AA,
+) -> None:
     """
     Draw a symbol into the given image.
 
