@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 
 import dito.core
+import dito.utils
 
 
 # often-used constants
@@ -17,8 +18,8 @@ def draw_circle(
     center: tuple[int, int],
     radius: int,
     color: tuple[int, ...],
-    thickness: int,
-    line_type: int,
+    thickness: int | str,
+    line_type: int | str,
     start_angle: float | None = None,
     end_angle: float | None = None,
 ) -> None:
@@ -39,10 +40,10 @@ def draw_circle(
         The radius of the circle in pixels.
     color : tuple of int
         The color of the circle as a tuple of values for each color channel.
-    thickness : int, optional
-        The thickness of the circle in pixels.
-    line_type : int, optional
-        The type of line for the circle. Possible values are `cv2.FILLED`, `cv2.LINE_4`, `cv2.LINE_8`, `cv2.LINE_AA`.
+    thickness : int or str, optional
+        The thickness of the circle in pixels. If `"filled"` (`cv2.FILLED`), a filled circle is drawn.
+    line_type : int or str, optional
+        The type of line for the circle. Possible values are `"4"`, `"8"`, `"aa"` (or the corresponding `cv2.LINE_*` constants).
     start_angle : float, optional
         The starting angle of the arc in degrees. Default is None. If `end_angle` is not None, will be interpreted as 0.0.
     end_angle : float, optional
@@ -56,7 +57,10 @@ def draw_circle(
     -------
     None
     """
-    # TODO: fix round corners when using start_angle and end_angle and thickness != cv2.FILLED
+    thickness = dito.utils.resolve_thickness(thickness)
+    line_type = dito.utils.resolve_line_type(line_type)
+
+    # TODO: fix round corners when using start_angle and end_angle and thickness != "filled"
     if (start_angle is None) and (end_angle is None):
         cv2.circle(
             img=image,
@@ -90,15 +94,15 @@ def draw_ring(
     radius1: int,
     radius2: int,
     color: tuple[int, ...],
-    thickness: int,
-    line_type: int,
+    thickness: int | str,
+    line_type: int | str,
     start_angle: float | None = None,
     end_angle: float | None = None,
 ) -> None:
     """
     Draw a ring (an annulus) into the given image.
 
-    If `thickness` is `cv2.FILLED`, a filled ring will be drawn. Otherwise, an
+    If `thickness` is `"filled"`, a filled ring will be drawn. Otherwise, an
     unfilled ring will be drawn.
 
     Parameters
@@ -113,10 +117,10 @@ def draw_ring(
         The outer radius of the ring in pixels.
     color : tuple of int
         The color of the ring as a tuple of values for each color channel.
-    thickness : int
-        The thickness of the ring in pixels. If `cv2.FILLED`, a filled ring is drawn.
-    line_type : int
-        The type of line for the ring. Possible values are `cv2.FILLED`, `cv2.LINE_4`, `cv2.LINE_8`, `cv2.LINE_AA`.
+    thickness : int or str
+        The thickness of the ring in pixels. If `"filled"` (`cv2.FILLED`), a filled ring is drawn.
+    line_type : int or str
+        The type of line for the ring. Possible values are `"4"`, `"8"`, `"aa"` (or the corresponding `cv2.LINE_*` constants).
     start_angle : float, optional
         The starting angle of the arc in degrees. Default is None. If `end_angle` is not None, will be interpreted as 0.0.
     end_angle : float, optional
@@ -130,6 +134,9 @@ def draw_ring(
     -------
     None
     """
+    thickness = dito.utils.resolve_thickness(thickness)
+    line_type = dito.utils.resolve_line_type(line_type)
+
     if thickness == cv2.FILLED:
         # draw circle outline with thickness equal to the radius difference
         circle_radius = (radius1 + radius2) // 2
@@ -173,8 +180,8 @@ def draw_rectangle(
     point1: tuple[float, float],
     point2: tuple[float, float],
     color: tuple[int, ...],
-    thickness: int,
-    line_type: int,
+    thickness: int | str,
+    line_type: int | str,
 ) -> None:
     """
     Draw a rectangle into the given image.
@@ -192,10 +199,10 @@ def draw_rectangle(
         The opposite corner of the rectangle (typically bottom-right).
     color : tuple of int
         The color of the rectangle as a tuple of values for each color channel.
-    thickness : int
-        Thickness of the rectangle lines in pixels. Use `cv2.FILLED` to draw a filled rectangle.
-    line_type : int
-        The type of line used to draw the rectangle. Options include `cv2.LINE_4`, `cv2.LINE_8`, and `cv2.LINE_AA`.
+    thickness : int or str
+        Thickness of the rectangle lines in pixels. Use `"filled"` (`cv2.FILLED`) to draw a filled rectangle.
+    line_type : int or str
+        The type of line used to draw the rectangle. Options include `"4"`, `"8"`, and `"aa"` (or the corresponding `cv2.LINE_*` constants).
 
     Note
     ----
@@ -205,6 +212,9 @@ def draw_rectangle(
     -------
     None
     """
+    thickness = dito.utils.resolve_thickness(thickness)
+    line_type = dito.utils.resolve_line_type(line_type)
+
     cv2.rectangle(
         img=image,
         pt1=point1,
@@ -219,13 +229,13 @@ def draw_polygon(
     image: np.ndarray,
     points: list[tuple[float, float]],
     color: tuple[int, ...],
-    thickness: int,
-    line_type: int,
+    thickness: int | str,
+    line_type: int | str,
 ) -> None:
     """
     Draw a polygon into the given image.
 
-    If `thickness` is `cv2.FILLED`, a filled polygon will be drawn using
+    If `thickness` is `"filled"`, a filled polygon will be drawn using
     `cv2.fillPoly`. Otherwise (positive int), an unfilled polygon will be drawn
     using `cv2.polylines`.
 
@@ -237,10 +247,10 @@ def draw_polygon(
         The vertices of the polygon, specified as a list of `(x, y)` tuples.
     color : tuple of int
         The color of the polygon as a tuple of values for each color channel.
-    thickness : int
-        The thickness of the polygon lines in pixels. If `cv2.FILLED`, a filled polygon is drawn.
-    line_type : int
-        The type of line for the polygon. Possible values are `cv2.LINE_4`, `cv2.LINE_8`, `cv2.LINE_AA`.
+    thickness : int or str
+        The thickness of the polygon lines in pixels. If `"filled"` (`cv2.FILLED`), a filled polygon is drawn.
+    line_type : int or str
+        The type of line for the polygon. Possible values are `"4"`, `"8"`, `"aa"` (or the corresponding `cv2.LINE_*` constants).
 
     Note
     ----
@@ -250,6 +260,9 @@ def draw_polygon(
     -------
     None
     """
+    thickness = dito.utils.resolve_thickness(thickness)
+    line_type = dito.utils.resolve_line_type(line_type)
+
     points_int = np.round(np.array(points)).astype(np.int32)
     if thickness == cv2.FILLED:
         cv2.fillPoly(img=image, pts=[points_int], color=color, lineType=line_type)
@@ -270,8 +283,8 @@ def draw_regular_polygon(
     position: tuple[float, float],
     radius: float,
     color: tuple[int, ...],
-    thickness: int,
-    line_type: int,
+    thickness: int | str,
+    line_type: int | str,
     angle_offset: float = 0.0,
 ) -> None:
     """
@@ -292,10 +305,10 @@ def draw_regular_polygon(
         The radius of the polygon in pixels, i.e. the distance from the center to each vertex.
     color : tuple of int
         The color of the polygon as a tuple of values for each color channel.
-    thickness : int
-        The thickness of the polygon lines in pixels. If `cv2.FILLED`, a filled polygon is drawn.
-    line_type : int
-        The type of line for the polygon. Possible values are `cv2.LINE_4`, `cv2.LINE_8`, `cv2.LINE_AA`.
+    thickness : int or str
+        The thickness of the polygon lines in pixels. If `"filled"` (`cv2.FILLED`), a filled polygon is drawn.
+    line_type : int or str
+        The type of line for the polygon. Possible values are `"4"`, `"8"`, `"aa"` (or the corresponding `cv2.LINE_*` constants).
     angle_offset : float, optional
         An angle offset (in radians) for the polygon vertices. This can be used to rotate the polygon. Default is 0.0 radians.
 
@@ -334,8 +347,8 @@ def draw_regular_star(
     radius_outer: float,
     radius_inner: float,
     color: tuple[int, ...],
-    thickness: int,
-    line_type: int,
+    thickness: int | str,
+    line_type: int | str,
     angle_offset: float = 0.0,
 ) -> None:
     """
@@ -364,10 +377,10 @@ def draw_regular_star(
         The inner radius of the star in pixels, i.e. the distance from the center to the innermost vertices.
     color : tuple of int
         The color of the star as a tuple of values for each color channel.
-    thickness : int
-        The thickness of the star lines in pixels. If `cv2.FILLED`, a filled star is drawn.
-    line_type : int
-        The type of line for the star. Possible values are `cv2.LINE_4`, `cv2.LINE_8`, `cv2.LINE_AA`.
+    thickness : int or str
+        The thickness of the star lines in pixels. If `"filled"` (`cv2.FILLED`), a filled star is drawn.
+    line_type : int or str
+        The type of line for the star. Possible values are `"4"`, `"8"`, `"aa"` (or the corresponding `cv2.LINE_*` constants).
     angle_offset : float, optional
         An angle offset (in radians) for the star vertices. This can be used to rotate the star. Default is 0.0 radians.
 
@@ -406,8 +419,8 @@ def draw_regular_skeleton(
     position: tuple[float, float],
     radius: float,
     color: tuple[int, ...],
-    thickness: int,
-    line_type: int,
+    thickness: int | str,
+    line_type: int | str,
     angle_offset: float = 0.0,
 ) -> None:
     """
@@ -431,10 +444,10 @@ def draw_regular_skeleton(
         The radius of the polygon in pixels, i.e. the distance from the center to each vertex.
     color : tuple of int
         The color of the polygon as a tuple of values for each color channel.
-    thickness : int
-        The thickness of the polygon lines in pixels. `cv2.FILLED` is interpreted as `thickness=1`, as this is not a polygon.
-    line_type : int
-        The type of line for the skeleton. Possible values are `cv2.LINE_4`, `cv2.LINE_8`, `cv2.LINE_AA`.
+    thickness : int or str
+        The thickness of the polygon lines in pixels. `"filled"` (`cv2.FILLED`) is interpreted as `thickness=1`, as this is not a polygon.
+    line_type : int or str
+        The type of line for the skeleton. Possible values are `"4"`, `"8"`, `"aa"` (or the corresponding `cv2.LINE_*` constants).
     angle_offset : float, optional
         An angle offset (in radians) for the skeleton vertices. This can be used to rotate the polygon. Default is 0.0 radians.
 
@@ -446,6 +459,9 @@ def draw_regular_skeleton(
     -------
     None
     """
+    thickness = dito.utils.resolve_thickness(thickness)
+    line_type = dito.utils.resolve_line_type(line_type)
+
     thickness = 1 if thickness == cv2.FILLED else thickness
     (x, y) = position
     for angle in np.linspace(
@@ -470,8 +486,8 @@ def draw_symbol(
     position: tuple[float, float],
     radius: float = 4,
     color: tuple[int, ...] | None = None,
-    thickness: int = 1,
-    line_type: int = cv2.LINE_AA,
+    thickness: int | str = 1,
+    line_type: int | str = "aa",
 ) -> None:
     """
     Draw a symbol into the given image.
@@ -512,10 +528,10 @@ def draw_symbol(
         The radius of the symbol in pixels. Default is 4 pixels.
     color : tuple of int or None, optional
         The color of the symbol as a tuple of values for each color channel. If None, the color is automatically chosen based on the image type (green for color images and white for grayscale images). Default is None.
-    thickness : int, optional
-        The thickness of the symbol lines in pixels. If `cv2.FILLED`, a filled symbol is drawn. Default is 1 pixel.
-    line_type : int, optional
-        The type of line for the symbol. Possible values are `cv2.LINE_4`, `cv2.LINE_8`, `cv2.LINE_AA`. Default is `cv2.LINE_AA`.
+    thickness : int or str, optional
+        The thickness of the symbol lines in pixels. If `"filled"` (`cv2.FILLED`), a filled symbol is drawn. Default is 1 pixel.
+    line_type : int or str, optional
+        The type of line for the symbol. Possible values are `"4"`, `"8"`, `"aa"` (or the corresponding `cv2.LINE_*` constants). Default is `"aa"`.
 
     Note
     ----
@@ -527,6 +543,8 @@ def draw_symbol(
     """
 
     # handle arguments
+    thickness = dito.utils.resolve_thickness(thickness)
+    line_type = dito.utils.resolve_line_type(line_type)
     (x, y) = position
     if color is None:
         if dito.core.is_color(image=image):

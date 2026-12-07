@@ -1,5 +1,3 @@
-import cv2
-
 import dito
 
 
@@ -13,7 +11,7 @@ def main():
         point2=dito.tir(400, 300),
         color=(0, 255, 0),
         thickness=2,
-        line_type=cv2.LINE_AA,
+        line_type="aa",
     )
 
     dito.draw_circle(
@@ -21,8 +19,8 @@ def main():
         center=dito.tir(300, 250),
         radius=30,
         color=(0, 255, 255),
-        thickness=cv2.FILLED,
-        line_type=cv2.LINE_AA,
+        thickness="filled",
+        line_type="aa",
         start_angle=45.0,
         end_angle=315.0,
     )
@@ -33,8 +31,8 @@ def main():
         radius1=50,
         radius2=40,
         color=(255, 0, 255),
-        thickness=cv2.FILLED,
-        line_type=cv2.LINE_AA,
+        thickness="filled",
+        line_type="aa",
     )
 
     dito.draw_symbol(
@@ -44,7 +42,7 @@ def main():
         radius=32,
         color=(255, 255, 0),
         thickness=4,
-        line_type=cv2.LINE_AA,
+        line_type="aa",
     )
 
     dito.show(image, scale=1.0, wait=0)

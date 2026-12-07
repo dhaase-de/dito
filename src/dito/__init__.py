@@ -17,8 +17,10 @@ The module follows the data conventions of OpenCV under Python, namely:
 * point coordinates are given in `(x, y[, z])` order
 * images sizes (not shapes--these have the same meaning as in NumPy) are given
   in `(width, height)` order
-* arguments such as `line_type`, `interpolation`, etc. expect values defined by
-  OpenCV (e.g., `cv2.LINE_AA`, `cv2.INTER_LINEAR`, etc.)
+* arguments such as `line_type`, `interpolation`, etc. accept either the
+  integer constants defined by OpenCV (e.g., `cv2.LINE_AA`, `cv2.INTER_LINEAR`,
+  etc.) or the corresponding case-insensitive names without the OpenCV prefix
+  (e.g., `"aa"`, `"linear"`, etc.), see `dito.utils.resolve_cv2_constant`
 
 All submodules are imported and can be accessed directly through the `dito`
 namespace. For example, `dito.io.load` can be accessed as `dito.load`.

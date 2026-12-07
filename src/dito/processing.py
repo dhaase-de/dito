@@ -468,17 +468,18 @@ def otsu_image(image: np.ndarray) -> np.ndarray:
 #
 
 
-def morpho_op_kernel(shape: int, size: int | tuple[int, ...]) -> np.ndarray:
+def morpho_op_kernel(shape: int | str, size: int | tuple[int, ...]) -> np.ndarray:
     """
     Create a morphological operation kernel.
 
     Parameters
     ----------
-    shape : int
-        Type of the kernel. The following values are supported:
-        - `cv2.MORPH_RECT`: rectangular kernel
-        - `cv2.MORPH_CROSS`: cross-shaped kernel
-        - `cv2.MORPH_ELLIPSE`: elliptical kernel
+    shape : int or str
+        Type of the kernel, either as a case-insensitive name or as a `cv2.MORPH_*` constant.
+        The following values are supported:
+        - `"rect"` (`cv2.MORPH_RECT`): rectangular kernel
+        - `"cross"` (`cv2.MORPH_CROSS`): cross-shaped kernel
+        - `"ellipse"` (`cv2.MORPH_ELLIPSE`): elliptical kernel
     size : int or tuple of int
         Size (width, height) of the kernel. If a single integer is provided, assume equal width and height.
 
@@ -487,6 +488,7 @@ def morpho_op_kernel(shape: int, size: int | tuple[int, ...]) -> np.ndarray:
     numpy.ndarray
         The morphological operation kernel.
     """
+    shape = dito.utils.resolve_morph_shape(shape)
     ksize = dito.utils.get_validated_tuple(x=size, type_=int, count=2)
     kernel = cv2.getStructuringElement(shape=shape, ksize=ksize, anchor=(-1, -1))
     return kernel
@@ -494,8 +496,8 @@ def morpho_op_kernel(shape: int, size: int | tuple[int, ...]) -> np.ndarray:
 
 def morpho_op(
     image: np.ndarray,
-    operation: int,
-    shape: int = cv2.MORPH_ELLIPSE,
+    operation: int | str,
+    shape: int | str = "ellipse",
     size: int | tuple[int, ...] = 3,
     anchor: tuple[int, int] = (-1, -1),
     iterations: int = 1,
@@ -507,21 +509,23 @@ def morpho_op(
     ----------
     image : numpy.ndarray
         Input image to which the morphological operation is applied.
-    operation : int
-        Type of morphological operation. The following values are supported:
-        - `cv2.MORPH_ERODE`: erosion
-        - `cv2.MORPH_DILATE`: dilation
-        - `cv2.MORPH_OPEN`: opening
-        - `cv2.MORPH_CLOSE`: closing
-        - `cv2.MORPH_GRADIENT`: gradient
-        - `cv2.MORPH_TOPHAT`: top hat
-        - `cv2.MORPH_BLACKHAT`: black hat
-    shape : int
-        Type of the kernel. The following values are supported:
-        - `cv2.MORPH_RECT`: rectangular kernel
-        - `cv2.MORPH_CROSS`: cross-shaped kernel
-        - `cv2.MORPH_ELLIPSE`: elliptical kernel
-        The default value is `cv2.MORPH_ELLIPSE`.
+    operation : int or str
+        Type of morphological operation, either as a case-insensitive name or as a `cv2.MORPH_*` constant.
+        The following values are supported:
+        - `"erode"` (`cv2.MORPH_ERODE`): erosion
+        - `"dilate"` (`cv2.MORPH_DILATE`): dilation
+        - `"open"` (`cv2.MORPH_OPEN`): opening
+        - `"close"` (`cv2.MORPH_CLOSE`): closing
+        - `"gradient"` (`cv2.MORPH_GRADIENT`): gradient
+        - `"tophat"` (`cv2.MORPH_TOPHAT`): top hat
+        - `"blackhat"` (`cv2.MORPH_BLACKHAT`): black hat
+    shape : int or str
+        Type of the kernel, either as a case-insensitive name or as a `cv2.MORPH_*` constant.
+        The following values are supported:
+        - `"rect"` (`cv2.MORPH_RECT`): rectangular kernel
+        - `"cross"` (`cv2.MORPH_CROSS`): cross-shaped kernel
+        - `"ellipse"` (`cv2.MORPH_ELLIPSE`): elliptical kernel
+        The default value is `"ellipse"`.
     size : int or tuple of int
         Size (width, height) of the kernel. If a single integer is provided, assume equal width and height.
         The default value is `3`.
@@ -536,6 +540,7 @@ def morpho_op(
     numpy.ndarray
         Resulting image after applying the morphological operation, with the same shape and dtype as the input image.
     """
+    operation = dito.utils.resolve_morph_op(operation)
     kernel = morpho_op_kernel(shape=shape, size=size)
     return cv2.morphologyEx(
         src=image, op=operation, kernel=kernel, anchor=anchor, iterations=iterations
@@ -558,7 +563,7 @@ def dilate(image: np.ndarray, **kwargs: object) -> np.ndarray:
     numpy.ndarray
         Dilated image, with the same shape and dtype as the input image.
     """
-    return morpho_op(image=image, operation=cv2.MORPH_DILATE, **kwargs)
+    return morpho_op(image=image, operation="dilate", **kwargs)
 
 
 def erode(image: np.ndarray, **kwargs: object) -> np.ndarray:
@@ -577,7 +582,7 @@ def erode(image: np.ndarray, **kwargs: object) -> np.ndarray:
     numpy.ndarray
         Eroded image, with the same shape and dtype as the input image.
     """
-    return morpho_op(image=image, operation=cv2.MORPH_ERODE, **kwargs)
+    return morpho_op(image=image, operation="erode", **kwargs)
 
 
 def morpho_open(image: np.ndarray, **kwargs: object) -> np.ndarray:
@@ -596,7 +601,7 @@ def morpho_open(image: np.ndarray, **kwargs: object) -> np.ndarray:
     numpy.ndarray
         Image after the opening operation, with the same shape and dtype as the input image.
     """
-    return morpho_op(image=image, operation=cv2.MORPH_OPEN, **kwargs)
+    return morpho_op(image=image, operation="open", **kwargs)
 
 
 def morpho_close(image: np.ndarray, **kwargs: object) -> np.ndarray:
@@ -615,7 +620,7 @@ def morpho_close(image: np.ndarray, **kwargs: object) -> np.ndarray:
     numpy.ndarray
         Image after the closing operation, with the same shape and dtype as the input image.
     """
-    return morpho_op(image=image, operation=cv2.MORPH_CLOSE, **kwargs)
+    return morpho_op(image=image, operation="close", **kwargs)
 
 
 def blackhat(image: np.ndarray, **kwargs: object) -> np.ndarray:
@@ -634,7 +639,7 @@ def blackhat(image: np.ndarray, **kwargs: object) -> np.ndarray:
     numpy.ndarray
         Image after the blackhat operation, with the same shape and dtype as the input image.
     """
-    return morpho_op(image=image, operation=cv2.MORPH_BLACKHAT, **kwargs)
+    return morpho_op(image=image, operation="blackhat", **kwargs)
 
 
 def tophat(image: np.ndarray, **kwargs: object) -> np.ndarray:
@@ -653,7 +658,7 @@ def tophat(image: np.ndarray, **kwargs: object) -> np.ndarray:
     numpy.ndarray
         Image after the tophat operation, with the same shape and dtype as the input image.
     """
-    return morpho_op(image=image, operation=cv2.MORPH_TOPHAT, **kwargs)
+    return morpho_op(image=image, operation="tophat", **kwargs)
 
 
 #

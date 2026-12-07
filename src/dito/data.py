@@ -768,7 +768,7 @@ class DitoTestImageGeneratorV1:
                 radius=radius,
                 color=self.adapt_color_for_dtype(self.line_color),
                 thickness=1,
-                line_type=cv2.LINE_8,
+                line_type="8",
             )
 
     def draw_rulers(self) -> None:

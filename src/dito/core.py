@@ -655,8 +655,8 @@ def size(image: np.ndarray) -> tuple[int, int]:
 def resize(
     image: np.ndarray,
     scale_or_size: float | tuple[int, int],
-    interpolation_down: int = cv2.INTER_CUBIC,
-    interpolation_up: int = cv2.INTER_NEAREST,
+    interpolation_down: int | str = "cubic",
+    interpolation_up: int | str = "nearest",
 ) -> np.ndarray:
     """
     Resize the input image to a new size or by a scaling factor.
@@ -668,10 +668,12 @@ def resize(
     scale_or_size : float or 2-tuple of int
         If `scale_or_size` is a float, it represents the scaling factor by which to resize the image.
         If `scale_or_size` is a tuple, it represents the target size `(width, height)` of the output image.
-    interpolation_down : int, optional
-        Interpolation method used when scaling the image down. Default is `cv2.INTER_CUBIC`.
-    interpolation_up : int, optional
-        Interpolation method used when scaling the image up. Default is `cv2.INTER_NEAREST`.
+    interpolation_down : int or str, optional
+        Interpolation method used when scaling the image down, either as a case-insensitive name (e.g., `"area"`) or
+        as a `cv2.INTER_*` constant. Default is `"cubic"`.
+    interpolation_up : int or str, optional
+        Interpolation method used when scaling the image up, either as a case-insensitive name (e.g., `"linear"`) or
+        as a `cv2.INTER_*` constant. Default is `"nearest"`.
 
     Returns
     -------
@@ -694,7 +696,14 @@ def resize(
     >>> resized_image = resize(image, (800, 600))
     >>> size(resized_image)
     (800, 600)
+
+    >>> resized_image = resize(image, 0.5, interpolation_down="area")
+    >>> size(resized_image)
+    (320, 240)
     """
+
+    interpolation_down = dito.utils.resolve_interpolation(interpolation_down)
+    interpolation_up = dito.utils.resolve_interpolation(interpolation_up)
 
     # OpenCV does not support resizing of bool images - this is a workaround
     if image.dtype == bool:
@@ -890,7 +899,7 @@ def pad(
     count_right: int | None = None,
     count_bottom: int | None = None,
     count_left: int | None = None,
-    mode: str | int = cv2.BORDER_CONSTANT,
+    mode: str | int = "constant",
     constant_value: int | float | tuple[int | float, ...] = 0,
 ) -> np.ndarray:
     """
@@ -911,7 +920,7 @@ def pad(
     count_left : int, optional
         Number of pixels to add to the left of the image.
     mode : str or int, optional
-        Border mode to use for padding. Can be either a string containing the mode name, or one of the constants defined in `cv2.BORDER_*`. Default is `cv2.BORDER_CONSTANT`.
+        Border mode to use for padding. Can be either a case-insensitive string containing the mode name, or one of the constants defined in `cv2.BORDER_*`. Default is `"constant"`.
         Example border modes:
             - 'constant': Pad with a constant value (specified by the `constant_value` argument).
             - 'replicate': Replicate the edge pixels.
@@ -919,7 +928,7 @@ def pad(
             - 'reflect_101': Same as 'reflect', but with the edge pixels not being replicated.
             - 'wrap': Wrap the image around itself.
     constant_value : scalar or sequence of int or float, optional
-        Border color for the border mode `cv2.BORDER_CONSTANT`. Default is 0.
+        Border color for the border mode `"constant"`. Default is 0.
 
     Returns
     -------
@@ -948,14 +957,7 @@ def pad(
     array([255,   0,   0], dtype=uint8)
     """
 
-    if isinstance(mode, int):
-        # assume mode to be one of cv2.BORDER_*
-        pass
-    elif isinstance(mode, str):
-        attr_name = f"BORDER_{mode.upper()}"
-        mode = getattr(cv2, attr_name)
-    else:
-        raise ValueError(f"Invalid border mode '{mode}'")
+    mode = dito.utils.resolve_border_mode(mode)
 
     trbl_all_none = (
         (count_top is None)
@@ -1113,7 +1115,7 @@ def rotate(
     image: np.ndarray,
     angle_deg: int | float,
     padding_mode: str | None = None,
-    interpolation: int = cv2.INTER_CUBIC,
+    interpolation: int | str = "cubic",
 ) -> np.ndarray:
     """
     Rotate the given `image` by an arbitrary angle given in degrees.
@@ -1127,9 +1129,9 @@ def rotate(
     padding_mode : {'tight', 'full', None}, optional
         The padding mode to use when rotating the image. If 'tight', the image is padded to exactly fit the rotated image.
         If 'full', the image is padded such that any rotation would fit. If None, no padding is performed. Default is None.
-    interpolation : int, optional
-        Interpolation method to use. See `cv2.warpAffine()` for valid options.
-        Defaults to `cv2.INTER_CUBIC`.
+    interpolation : int or str, optional
+        Interpolation method to use, either as a case-insensitive name (e.g., `"linear"`) or as a `cv2.INTER_*`
+        constant. See `cv2.warpAffine()` for valid options. Defaults to `"cubic"`.
 
     Returns
     -------
@@ -1146,6 +1148,8 @@ def rotate(
     cv2.getRotationMatrix2D : Function to get the 2D rotation matrix.
     cv2.warpAffine : Function that performs the image rotation.
     """
+
+    interpolation = dito.utils.resolve_interpolation(interpolation)
 
     image_size = size(image=image)
 
@@ -1250,8 +1254,8 @@ def warp_affine(
     scale: float = 1.0,
     tx: float = 0.0,
     ty: float = 0.0,
-    interpolation: int = cv2.INTER_LINEAR,
-    border_mode: int = cv2.BORDER_REFLECT_101,
+    interpolation: int | str = "linear",
+    border_mode: int | str = "reflect_101",
     border_value: int = 0,
 ):
     """
@@ -1273,12 +1277,13 @@ def warp_affine(
     ty : float, optional
         Vertical translation (shift) in pixels. Positive values move the image downwards,
         and negative values move it upwards. Default is 0.0.
-    interpolation : int, optional
-        Interpolation method to use. See `cv2.warpAffine()` for valid options.
-        Defaults to `cv2.INTER_LINEAR`.
-    border_mode : int, optional
-        Pixel extrapolation method when the image is transformed out of bounds. See `cv2.warpAffine()` for options.
-        Defaults to `cv2.BORDER_REFLECT_101`.
+    interpolation : int or str, optional
+        Interpolation method to use, either as a case-insensitive name (e.g., `"cubic"`) or as a `cv2.INTER_*`
+        constant. See `cv2.warpAffine()` for valid options. Defaults to `"linear"`.
+    border_mode : int or str, optional
+        Pixel extrapolation method when the image is transformed out of bounds, either as a case-insensitive name
+        (e.g., `"constant"`) or as a `cv2.BORDER_*` constant. See `cv2.warpAffine()` for options.
+        Defaults to `"reflect_101"`.
     border_value : int, optional
         Value used in case of a constant border. Default is 0.
 
@@ -1292,6 +1297,9 @@ def warp_affine(
     cv2.getRotationMatrix2D : Function to get the 2D rotation and scaling matrix.
     cv2.warpAffine : Function that performs the affine transformation.
     """
+
+    interpolation = dito.utils.resolve_interpolation(interpolation)
+    border_mode = dito.utils.resolve_border_mode(border_mode)
 
     image_size = size(image=image)
 
@@ -1428,7 +1436,7 @@ def as_color(image: np.ndarray) -> np.ndarray:
 
 def convert_color(
     image_or_color: np.ndarray | tuple[int, int, int],
-    code: int,
+    code: int | str,
 ) -> np.ndarray | tuple[int, int, int]:
     """
     Convert the given `image_or_color` from one color space to another.
@@ -1439,8 +1447,9 @@ def convert_color(
     ----------
     image_or_color : numpy.ndarray or 3-tuple of int
         The image or color to be converted.
-    code : int
-        The conversion code that specifies the target color space as required by `cv2.cvtColor`.
+    code : int or str
+        The conversion code that specifies the target color space as required by `cv2.cvtColor`, either as a
+        case-insensitive name (e.g., `"bgr2hsv"`) or as a `cv2.COLOR_*` constant.
 
     Returns
     -------
@@ -1456,6 +1465,8 @@ def convert_color(
     --------
     cv2.cvtColor : OpenCV function that performs the color conversion.
     """
+
+    code = dito.utils.resolve_color_code(code)
 
     if isinstance(image_or_color, tuple) and (len(image_or_color) == 3):
         # color mode
@@ -1491,7 +1502,7 @@ def bgr_to_hsv(
     --------
     cv2.cvtColor : OpenCV function that performs the color conversion.
     """
-    return convert_color(image_or_color=image_or_color, code=cv2.COLOR_BGR2HSV)
+    return convert_color(image_or_color=image_or_color, code="bgr2hsv")
 
 
 def hsv_to_bgr(
@@ -1514,7 +1525,7 @@ def hsv_to_bgr(
     --------
     cv2.cvtColor : OpenCV function that performs the color conversion.
     """
-    return convert_color(image_or_color=image_or_color, code=cv2.COLOR_HSV2BGR)
+    return convert_color(image_or_color=image_or_color, code="hsv2bgr")
 
 
 def flip_channels(image: np.ndarray) -> np.ndarray:

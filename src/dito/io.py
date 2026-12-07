@@ -327,7 +327,10 @@ def save(
         Whether to create the parent directories of the given filename if they
         do not exist. Default is True.
     imwrite_params : tuple or None
-        Tuple to use as value for the argument `params` of `cv2.imwrite`.
+        Tuple to use as value for the argument `params` of `cv2.imwrite`, i.e., a flat sequence of
+        parameter keys and values. Keys and symbolic values can be given as case-insensitive names
+        (without the `IMWRITE_` prefix), e.g., `("jpeg_quality", 90)` or
+        `("png_strategy", "png_strategy_rle")`, or as `cv2.IMWRITE_*` constants.
     np_kwargs : dict or None
         Arguments to supply to `np.save` (but not `np.savez_compressed` for ".npz" files) when saving NumPy files.
     czi_kwargs : dict or None
@@ -375,6 +378,9 @@ def save(
             # all other cases
             if imwrite_params is None:
                 imwrite_params = tuple()
+            imwrite_params = tuple(
+                dito.utils.resolve_imwrite_param(param) for param in imwrite_params
+            )
             cv2.imwrite(filename=filename, img=image, params=imwrite_params)
 
 

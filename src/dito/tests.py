@@ -520,23 +520,28 @@ class convert_Tests(TestCase):
 class convert_color_Tests(TestCase):
     def test_convert_color_argument_is_color(self):
         bgr = (0, 255, 0)
+        hsv = dito.convert_color(image_or_color=bgr, code="bgr2hsv")
+        self.assertEqual(hsv, (60, 255, 255))
+
+    def test_convert_color_argument_is_color_int_code(self):
+        bgr = (0, 255, 0)
         hsv = dito.convert_color(image_or_color=bgr, code=cv2.COLOR_BGR2HSV)
         self.assertEqual(hsv, (60, 255, 255))
 
     def test_convert_color_argument_is_image(self):
         image = dito.pm5544()
-        image_hsv = dito.convert_color(image_or_color=image, code=cv2.COLOR_BGR2HSV)
+        image_hsv = dito.convert_color(image_or_color=image, code="bgr2hsv")
         self.assertEqualImageContainers(image, image_hsv)
 
     def test_convert_color_alias_bgr_to_hsv(self):
         image = dito.pm5544()
-        image_hsv_1 = dito.convert_color(image_or_color=image, code=cv2.COLOR_BGR2HSV)
+        image_hsv_1 = dito.convert_color(image_or_color=image, code="BGR2HSV")
         image_hsv_2 = dito.bgr_to_hsv(image_or_color=image)
         self.assertEqualImages(image_hsv_1, image_hsv_2)
 
     def test_convert_color_alias_hsv_to_bgr(self):
         image = dito.pm5544()
-        image_bgr_1 = dito.convert_color(image_or_color=image, code=cv2.COLOR_HSV2BGR)
+        image_bgr_1 = dito.convert_color(image_or_color=image, code="hsv2bgr")
         image_bgr_2 = dito.hsv_to_bgr(image_or_color=image)
         self.assertEqualImages(image_bgr_1, image_bgr_2)
 
@@ -548,6 +553,184 @@ class cv_version_Tests(TestCase):
         self.assertEqual(len(version), 3)
         for number in version:
             self.assertIsInstance(number, int)
+
+
+class resolve_cv2_constant_Tests(TestCase):
+    def test_int_passthrough(self):
+        self.assertEqual(
+            dito.resolve_cv2_constant(cv2.INTER_LINEAR), cv2.INTER_LINEAR
+        )
+        self.assertEqual(dito.resolve_cv2_constant(-1), -1)
+        self.assertEqual(
+            dito.resolve_cv2_constant(cv2.THRESH_BINARY | cv2.THRESH_OTSU),
+            cv2.THRESH_BINARY | cv2.THRESH_OTSU,
+        )
+
+    def test_numpy_int(self):
+        result = dito.resolve_cv2_constant(np.int64(cv2.INTER_AREA))
+        self.assertEqual(result, cv2.INTER_AREA)
+        self.assertIs(type(result), int)
+
+    def test_str_full_name(self):
+        self.assertEqual(
+            dito.resolve_cv2_constant("INTER_LINEAR"), cv2.INTER_LINEAR
+        )
+        self.assertEqual(
+            dito.resolve_cv2_constant("inter_linear"), cv2.INTER_LINEAR
+        )
+        self.assertEqual(dito.resolve_cv2_constant("Filled"), cv2.FILLED)
+
+    def test_str_with_prefix(self):
+        for value in ("linear", "LINEAR", "Linear", " linear "):
+            self.assertEqual(
+                dito.resolve_cv2_constant(value, prefix="INTER_"), cv2.INTER_LINEAR
+            )
+        self.assertEqual(
+            dito.resolve_cv2_constant("linear", prefix="inter_"), cv2.INTER_LINEAR
+        )
+
+    def test_prefix_in_value_and_arg_raises(self):
+        # the prefix is always prepended, so it must not be contained in value as well
+        for value in ("INTER_LINEAR", "inter_linear"):
+            self.assertRaises(
+                ValueError,
+                lambda: dito.resolve_cv2_constant(value, prefix="INTER_"),
+            )
+
+    def test_unknown_str_raises(self):
+        self.assertRaises(
+            ValueError, lambda: dito.resolve_cv2_constant("__non_existing__")
+        )
+        self.assertRaises(
+            ValueError,
+            lambda: dito.resolve_cv2_constant("__non_existing__", prefix="INTER_"),
+        )
+
+    def test_invalid_type_raises(self):
+        for value in (1.5, None, (1, 2), True):
+            self.assertRaises(TypeError, lambda: dito.resolve_cv2_constant(value))
+
+
+class resolve_cv2_constant_wrappers_Tests(TestCase):
+    def test_wrappers(self):
+        cases = [
+            (dito.resolve_interpolation, "area", cv2.INTER_AREA),
+            (dito.resolve_border_mode, "reflect_101", cv2.BORDER_REFLECT_101),
+            (dito.resolve_line_type, "aa", cv2.LINE_AA),
+            (dito.resolve_line_type, "4", cv2.LINE_4),
+            (dito.resolve_color_code, "bgr2gray", cv2.COLOR_BGR2GRAY),
+            (dito.resolve_morph_op, "tophat", cv2.MORPH_TOPHAT),
+            (dito.resolve_morph_shape, "cross", cv2.MORPH_CROSS),
+            (dito.resolve_colormap_id, "jet", cv2.COLORMAP_JET),
+            (dito.resolve_imread_flag, "unchanged", cv2.IMREAD_UNCHANGED),
+            (dito.resolve_imwrite_param, "jpeg_quality", cv2.IMWRITE_JPEG_QUALITY),
+            (dito.resolve_thickness, "filled", cv2.FILLED),
+        ]
+        for func, name, expected in cases:
+            with self.subTest(func=func.__name__, name=name):
+                self.assertEqual(func(name), expected)
+                self.assertEqual(func(expected), expected)
+
+    def test_wrappers_raise_for_unknown_name(self):
+        for func in (
+            dito.resolve_interpolation,
+            dito.resolve_border_mode,
+            dito.resolve_line_type,
+            dito.resolve_color_code,
+            dito.resolve_morph_op,
+            dito.resolve_morph_shape,
+            dito.resolve_colormap_id,
+            dito.resolve_imread_flag,
+            dito.resolve_imwrite_param,
+            dito.resolve_thickness,
+        ):
+            with self.subTest(func=func.__name__):
+                self.assertRaises(ValueError, lambda: func("__non_existing__"))
+
+    def test_wrappers_reject_prefixed_names(self):
+        self.assertRaises(ValueError, lambda: dito.resolve_interpolation("INTER_AREA"))
+        self.assertRaises(ValueError, lambda: dito.resolve_line_type("line_aa"))
+
+    def test_wrappers_do_not_mix_up_categories(self):
+        self.assertRaises(ValueError, lambda: dito.resolve_interpolation("constant"))
+        self.assertRaises(ValueError, lambda: dito.resolve_thickness("aa"))
+
+    def test_resize_str_and_int_equal(self):
+        image = dito.pm5544()
+        image_str = dito.resize(image, 0.5, interpolation_down="area")
+        image_int = dito.resize(image, 0.5, interpolation_down=cv2.INTER_AREA)
+        self.assertEqualImages(image_str, image_int)
+
+    def test_pad_str_and_int_equal(self):
+        image = dito.pm5544()
+        image_str = dito.pad(image, count=5, mode="Reflect_101")
+        image_int = dito.pad(image, count=5, mode=cv2.BORDER_REFLECT_101)
+        self.assertEqualImages(image_str, image_int)
+
+    def test_pad_unknown_mode_raises(self):
+        image = dito.pm5544()
+        self.assertRaises(ValueError, lambda: dito.pad(image, count=1, mode="__x__"))
+
+    def test_rotate_and_warp_affine_str_and_int_equal(self):
+        image = dito.pm5544()
+        self.assertEqualImages(
+            dito.rotate(image, 30.0, interpolation="linear"),
+            dito.rotate(image, 30.0, interpolation=cv2.INTER_LINEAR),
+        )
+        self.assertEqualImages(
+            dito.warp_affine(
+                image, angle_deg=10.0, interpolation="nearest", border_mode="replicate"
+            ),
+            dito.warp_affine(
+                image,
+                angle_deg=10.0,
+                interpolation=cv2.INTER_NEAREST,
+                border_mode=cv2.BORDER_REPLICATE,
+            ),
+        )
+
+    def test_morpho_op_str_and_int_equal(self):
+        image = dito.pm5544()
+        self.assertEqualImages(
+            dito.morpho_op(image, operation="gradient", shape="rect", size=5),
+            dito.morpho_op(
+                image, operation=cv2.MORPH_GRADIENT, shape=cv2.MORPH_RECT, size=5
+            ),
+        )
+
+    def test_draw_str_and_int_equal(self):
+        image_str = dito.constant_image(size=(64, 64), color=(0, 0, 0))
+        image_int = image_str.copy()
+        dito.draw_circle(
+            image=image_str,
+            center=(32, 32),
+            radius=20,
+            color=(0, 255, 0),
+            thickness="filled",
+            line_type="aa",
+        )
+        dito.draw_circle(
+            image=image_int,
+            center=(32, 32),
+            radius=20,
+            color=(0, 255, 0),
+            thickness=cv2.FILLED,
+            line_type=cv2.LINE_AA,
+        )
+        self.assertEqualImages(image_str, image_int)
+
+    def test_draw_ring_filled_str(self):
+        image = dito.constant_image(size=(64, 64), color=(0, 0, 0))
+        dito.draw_ring(
+            image=image,
+            center=(32, 32),
+            radius1=20,
+            radius2=10,
+            color=(0, 255, 0),
+            thickness="filled",
+            line_type="8",
+        )
+        self.assertTrue(np.any(image > 0))
 
 
 class decode_Tests(PM5544FileMixin, TestCase):
@@ -2107,6 +2290,12 @@ class save_Tests(TempDirTestCase):
         self._test_save_load(
             extension="png",
             save_kwargs=dict(
+                imwrite_params=("png_strategy", "png_strategy_rle")
+            ),
+        )
+        self._test_save_load(
+            extension="png",
+            save_kwargs=dict(
                 imwrite_params=(cv2.IMWRITE_PNG_STRATEGY, cv2.IMWRITE_PNG_STRATEGY_RLE)
             ),
         )
@@ -2129,7 +2318,7 @@ class save_Tests(TempDirTestCase):
         dito.save(
             filename=filename_q90,
             image=image,
-            imwrite_params=(cv2.IMWRITE_JPEG_QUALITY, 90),
+            imwrite_params=("jpeg_quality", 90),
         )
         dito.save(
             filename=filename_q50,

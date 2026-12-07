@@ -142,10 +142,13 @@ def get_colormap(name: str) -> np.ndarray:
         return dito.io.load(filename=dito.data.RESOURCES_FILENAMES[data_key])
 
     # source 2: OpenCV colormaps
-    full_cv2_name = f"COLORMAP_{name.upper()}"
-    if hasattr(cv2, full_cv2_name):
+    try:
+        colormap_id = dito.utils.resolve_colormap_id(name)
+    except ValueError:
+        pass
+    else:
         return cv2.applyColorMap(
-            src=dito.data.yslope(width=1), colormap=getattr(cv2, full_cv2_name)
+            src=dito.data.yslope(width=1), colormap=colormap_id
         )
 
     # no match
@@ -1745,7 +1748,7 @@ class MonospaceBitmapFont(Font):
                 background_mask,
                 dito.processing.dilate(
                     image=foreground_mask,
-                    shape=cv2.MORPH_ELLIPSE,
+                    shape="ellipse",
                     size=max(3, char_image.shape[0] // 5),
                 ),
             )
@@ -1766,26 +1769,26 @@ class MonospaceBitmapFont(Font):
             foreground_mask = dito.core.resize(
                 image=foreground_mask,
                 scale_or_size=scale,
-                interpolation_down=cv2.INTER_AREA,
-                interpolation_up=cv2.INTER_AREA,
+                interpolation_down="area",
+                interpolation_up="area",
             )
             foreground_image = dito.core.resize(
                 image=foreground_image,
                 scale_or_size=scale,
-                interpolation_down=cv2.INTER_NEAREST,
-                interpolation_up=cv2.INTER_NEAREST,
+                interpolation_down="nearest",
+                interpolation_up="nearest",
             )
             background_mask = dito.core.resize(
                 image=background_mask,
                 scale_or_size=scale,
-                interpolation_down=cv2.INTER_NEAREST,
-                interpolation_up=cv2.INTER_NEAREST,
+                interpolation_down="nearest",
+                interpolation_up="nearest",
             )
             background_image = dito.core.resize(
                 image=background_image,
                 scale_or_size=scale,
-                interpolation_down=cv2.INTER_NEAREST,
-                interpolation_up=cv2.INTER_NEAREST,
+                interpolation_down="nearest",
+                interpolation_up="nearest",
             )
 
         # shrink to specified width if requested
@@ -1794,26 +1797,26 @@ class MonospaceBitmapFont(Font):
             foreground_mask = dito.core.resize(
                 image=foreground_mask,
                 scale_or_size=target_size,
-                interpolation_down=cv2.INTER_AREA,
-                interpolation_up=cv2.INTER_AREA,
+                interpolation_down="area",
+                interpolation_up="area",
             )
             foreground_image = dito.core.resize(
                 image=foreground_image,
                 scale_or_size=target_size,
-                interpolation_down=cv2.INTER_NEAREST,
-                interpolation_up=cv2.INTER_NEAREST,
+                interpolation_down="nearest",
+                interpolation_up="nearest",
             )
             background_mask = dito.core.resize(
                 image=background_mask,
                 scale_or_size=target_size,
-                interpolation_down=cv2.INTER_NEAREST,
-                interpolation_up=cv2.INTER_NEAREST,
+                interpolation_down="nearest",
+                interpolation_up="nearest",
             )
             background_image = dito.core.resize(
                 image=background_image,
                 scale_or_size=target_size,
-                interpolation_down=cv2.INTER_NEAREST,
-                interpolation_up=cv2.INTER_NEAREST,
+                interpolation_down="nearest",
+                interpolation_up="nearest",
             )
 
         # convert uint8 masks to [0, 1]-float mask
@@ -2255,7 +2258,7 @@ def show(
             dito.core.resize(
                 image=image_show,
                 scale_or_size=(32, 32),
-                interpolation_down=cv2.INTER_NEAREST,
+                interpolation_down="nearest",
             ).tobytes(),
             (32, 32),
             "BGR",

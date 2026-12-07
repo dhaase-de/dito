@@ -4,6 +4,7 @@ This submodule provides utility functions.
 
 import collections
 import datetime
+import functools
 import os
 import pathlib
 import tempfile
@@ -28,6 +29,338 @@ def cv2_version() -> tuple[int, ...]:
         (major, minor, patch).
     """
     return tuple(int(value) for value in cv2.__version__.split("."))
+
+
+@functools.lru_cache(maxsize=None)
+def _lookup_cv2_int_constant(full_name: str) -> int | None:
+    """
+    Return the value of the `cv2` attribute `full_name` if it is an `int`, and `None` otherwise.
+    """
+    value = getattr(cv2, full_name, None)
+    if isinstance(value, int) and not isinstance(value, bool):
+        return int(value)
+    return None
+
+
+def resolve_cv2_constant(value: int | str, prefix: str = "") -> int:
+    """
+    Resolve an OpenCV constant to its integer value.
+
+    The constant can be given either as the integer value itself (e.g.,
+    `cv2.INTER_LINEAR`) or as a case-insensitive string. A string is always
+    resolved as `prefix + value`, i.e., either `value` contains the full name
+    (e.g., `"inter_linear"` with `prefix=""`) or `value` contains the part after
+    the prefix (e.g., `"linear"` with `prefix="INTER_"`). A prefix contained in
+    `value` is not detected, i.e., `"inter_linear"` with `prefix="INTER_"` is
+    resolved as `INTER_INTER_LINEAR` (and thus raises a `ValueError`).
+
+    Integers are passed through without checking whether they belong to the
+    category defined by `prefix`. This also allows bitwise combinations of
+    constants, e.g., `cv2.THRESH_BINARY | cv2.THRESH_OTSU`.
+
+    Parameters
+    ----------
+    value : int or str
+        The constant, either as an integer or as a case-insensitive name.
+    prefix : str, optional
+        The prefix of the constant's name in `cv2` (e.g., `"INTER_"`). It is
+        prepended to string values. Default is the empty string, i.e., `value`
+        is interpreted as the full name.
+
+    Returns
+    -------
+    int
+        The integer value of the constant.
+
+    Raises
+    ------
+    TypeError
+        If `value` is neither an `int` nor a `str`.
+    ValueError
+        If `value` is a string which does not name an integer constant in `cv2`.
+
+    Examples
+    --------
+    >>> resolve_cv2_constant(cv2.INTER_LINEAR) == cv2.INTER_LINEAR
+    True
+    >>> resolve_cv2_constant("inter_linear") == cv2.INTER_LINEAR
+    True
+    >>> resolve_cv2_constant("Linear", prefix="INTER_") == cv2.INTER_LINEAR
+    True
+    """
+    if isinstance(value, bool):
+        raise TypeError(f"Expected an int or a str for a cv2 constant, got {value!r}")
+
+    if isinstance(value, (int, np.integer)):
+        return int(value)
+
+    if isinstance(value, str):
+        prefix = prefix.upper()
+        full_name = prefix + value.strip().upper()
+        resolved = _lookup_cv2_int_constant(full_name)
+        if resolved is not None:
+            return resolved
+
+        message = f"Unknown cv2 constant '{full_name}'"
+        if prefix and value.strip().upper().startswith(prefix):
+            message += f" (value '{value}' must not contain the prefix '{prefix}')"
+        elif prefix:
+            valid_names = sorted(
+                attr_name[len(prefix) :].lower()
+                for attr_name in dir(cv2)
+                if attr_name.startswith(prefix)
+                and _lookup_cv2_int_constant(attr_name) is not None
+            )
+            if len(valid_names) > 0:
+                message += f" (valid names for prefix '{prefix}': {', '.join(valid_names)})"
+        raise ValueError(message)
+
+    raise TypeError(
+        f"Expected an int or a str for a cv2 constant, got {type(value).__name__}"
+    )
+
+
+def resolve_interpolation(value: int | str) -> int:
+    """
+    Resolve an interpolation method (`cv2.INTER_*`) to its integer value.
+
+    Parameters
+    ----------
+    value : int or str
+        Either the integer value or a case-insensitive name, e.g., `"linear"`,
+        `"cubic"`, `"area"`, `"nearest"`, `"lanczos4"`.
+
+    Returns
+    -------
+    int
+        The corresponding `cv2.INTER_*` value.
+
+    Examples
+    --------
+    >>> resolve_interpolation("area") == cv2.INTER_AREA
+    True
+    """
+    return resolve_cv2_constant(value=value, prefix="INTER_")
+
+
+def resolve_border_mode(value: int | str) -> int:
+    """
+    Resolve a border mode (`cv2.BORDER_*`) to its integer value.
+
+    Parameters
+    ----------
+    value : int or str
+        Either the integer value or a case-insensitive name, e.g., `"constant"`,
+        `"replicate"`, `"reflect"`, `"reflect_101"`.
+
+    Returns
+    -------
+    int
+        The corresponding `cv2.BORDER_*` value.
+
+    Examples
+    --------
+    >>> resolve_border_mode("reflect_101") == cv2.BORDER_REFLECT_101
+    True
+    """
+    return resolve_cv2_constant(value=value, prefix="BORDER_")
+
+
+def resolve_line_type(value: int | str) -> int:
+    """
+    Resolve a line type (`cv2.LINE_*`) to its integer value.
+
+    Parameters
+    ----------
+    value : int or str
+        Either the integer value or a case-insensitive name, i.e., `"4"`, `"8"`,
+        or `"aa"`.
+
+    Returns
+    -------
+    int
+        The corresponding `cv2.LINE_*` value.
+
+    Examples
+    --------
+    >>> resolve_line_type("aa") == cv2.LINE_AA
+    True
+    """
+    return resolve_cv2_constant(value=value, prefix="LINE_")
+
+
+def resolve_thickness(value: int | str) -> int:
+    """
+    Resolve a line thickness to its integer value.
+
+    Integers are returned unchanged. The only supported name is `"filled"`
+    (`cv2.FILLED`), which indicates that a shape is to be filled.
+
+    Parameters
+    ----------
+    value : int or str
+        Either an integer or the case-insensitive string `"filled"`.
+
+    Returns
+    -------
+    int
+        The thickness.
+
+    Raises
+    ------
+    ValueError
+        If `value` is a string other than `"filled"`.
+
+    Examples
+    --------
+    >>> resolve_thickness("filled") == cv2.FILLED
+    True
+    >>> resolve_thickness(3)
+    3
+    """
+    if isinstance(value, str) and value.strip().upper() != "FILLED":
+        raise ValueError(f"Unknown thickness '{value}' (the only valid name is 'filled')")
+    return resolve_cv2_constant(value=value)
+
+
+def resolve_color_code(value: int | str) -> int:
+    """
+    Resolve a color conversion code (`cv2.COLOR_*`) to its integer value.
+
+    Parameters
+    ----------
+    value : int or str
+        Either the integer value or a case-insensitive name, e.g., `"bgr2gray"`,
+        `"bgr2hsv"`, `"hsv2bgr"`.
+
+    Returns
+    -------
+    int
+        The corresponding `cv2.COLOR_*` value.
+
+    Examples
+    --------
+    >>> resolve_color_code("bgr2gray") == cv2.COLOR_BGR2GRAY
+    True
+    """
+    return resolve_cv2_constant(value=value, prefix="COLOR_")
+
+
+def resolve_morph_op(value: int | str) -> int:
+    """
+    Resolve a morphological operation (`cv2.MORPH_*`) to its integer value.
+
+    Parameters
+    ----------
+    value : int or str
+        Either the integer value or a case-insensitive name, e.g., `"erode"`,
+        `"dilate"`, `"open"`, `"close"`, `"gradient"`, `"tophat"`, `"blackhat"`.
+
+    Returns
+    -------
+    int
+        The corresponding `cv2.MORPH_*` value.
+
+    Examples
+    --------
+    >>> resolve_morph_op("dilate") == cv2.MORPH_DILATE
+    True
+    """
+    return resolve_cv2_constant(value=value, prefix="MORPH_")
+
+
+def resolve_morph_shape(value: int | str) -> int:
+    """
+    Resolve a morphological kernel shape (`cv2.MORPH_*`) to its integer value.
+
+    Parameters
+    ----------
+    value : int or str
+        Either the integer value or a case-insensitive name, i.e., `"rect"`,
+        `"cross"`, or `"ellipse"`.
+
+    Returns
+    -------
+    int
+        The corresponding `cv2.MORPH_*` value.
+
+    Examples
+    --------
+    >>> resolve_morph_shape("ellipse") == cv2.MORPH_ELLIPSE
+    True
+    """
+    return resolve_cv2_constant(value=value, prefix="MORPH_")
+
+
+def resolve_colormap_id(value: int | str) -> int:
+    """
+    Resolve a builtin OpenCV colormap (`cv2.COLORMAP_*`) to its integer value.
+
+    Parameters
+    ----------
+    value : int or str
+        Either the integer value or a case-insensitive name, e.g., `"jet"` or
+        `"viridis"`.
+
+    Returns
+    -------
+    int
+        The corresponding `cv2.COLORMAP_*` value.
+
+    Examples
+    --------
+    >>> resolve_colormap_id("jet") == cv2.COLORMAP_JET
+    True
+    """
+    return resolve_cv2_constant(value=value, prefix="COLORMAP_")
+
+
+def resolve_imread_flag(value: int | str) -> int:
+    """
+    Resolve an image reading flag (`cv2.IMREAD_*`) to its integer value.
+
+    Parameters
+    ----------
+    value : int or str
+        Either the integer value or a case-insensitive name, e.g., `"color"`,
+        `"grayscale"`, `"unchanged"`, `"anydepth"`.
+
+    Returns
+    -------
+    int
+        The corresponding `cv2.IMREAD_*` value.
+
+    Examples
+    --------
+    >>> resolve_imread_flag("unchanged") == cv2.IMREAD_UNCHANGED
+    True
+    """
+    return resolve_cv2_constant(value=value, prefix="IMREAD_")
+
+
+def resolve_imwrite_param(value: int | str) -> int:
+    """
+    Resolve an image writing parameter (`cv2.IMWRITE_*`) to its integer value.
+
+    This covers both parameter keys (e.g., `"jpeg_quality"`) and symbolic
+    parameter values (e.g., `"png_strategy_rle"`).
+
+    Parameters
+    ----------
+    value : int or str
+        Either the integer value or a case-insensitive name.
+
+    Returns
+    -------
+    int
+        The corresponding `cv2.IMWRITE_*` value.
+
+    Examples
+    --------
+    >>> resolve_imwrite_param("jpeg_quality") == cv2.IMWRITE_JPEG_QUALITY
+    True
+    """
+    return resolve_cv2_constant(value=value, prefix="IMWRITE_")
 
 
 #
