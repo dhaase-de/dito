@@ -1,4 +1,5 @@
 import collections
+import io
 import os.path
 import pathlib
 import unittest
@@ -2141,7 +2142,40 @@ class PaddedImageIndexer_Tests(TestCase):
         self.assertRaises(ValueError, lambda: self.indexer[slice(1000, None), :, :])
 
 
-class pinfo_Tests(TempDirTestCase):
+# module-level image to test the name resolution of `pinfo` via the caller's globals
+PINFO_GLOBAL_IMAGE = np.zeros(shape=(3, 4), dtype=np.uint8)
+
+
+class pinfo_Tests(PM5544FileMixin, TempDirTestCase):
+    @staticmethod
+    def pinfo_lines(*args, **kwargs):
+        """
+        Call `dito.pinfo` and return its output lines.
+
+        Not suitable for `resolve_names_=True`, since the names would be looked up
+        in this function's namespace.
+        """
+        f = io.StringIO()
+        dito.pinfo(*args, file_=f, **kwargs)
+        return f.getvalue().splitlines()
+
+    def assertPinfoRow(self, lines, image_name, image):
+        """
+        Assert that `lines` contains exactly one row which starts with `image_name`
+        and contains the hash of `image`.
+        """
+        image_hash = dito.info(image=image)["hash"]
+        matching_lines = [
+            line
+            for line in lines
+            if (line.split()[0] == image_name) and (image_hash in line)
+        ]
+        self.assertEqual(
+            len(matching_lines),
+            1,
+            msg=f"No unique row for '{image_name}' in {lines}",
+        )
+
     def test_pinfo_file(self):
         image = dito.pm5544()
         info_filename = os.path.join(self.temp_dir.name, "pinfo.txt")
@@ -2152,6 +2186,136 @@ class pinfo_Tests(TempDirTestCase):
         with open(info_filename, "r") as f:
             lines = f.readlines()
         self.assertEqual(len(lines), 5)
+
+    def test_pinfo_image_arg(self):
+        image = dito.pm5544()
+        lines = self.pinfo_lines(image)
+        self.assertEqual(len(lines), 5)
+        self.assertPinfoRow(lines=lines, image_name="0", image=image)
+
+    def test_pinfo_filename_str(self):
+        lines = self.pinfo_lines(self.image_filename)
+        self.assertEqual(len(lines), 5)
+        self.assertPinfoRow(
+            lines=lines,
+            image_name=str(self.image_filename),
+            image=dito.pm5544(),
+        )
+
+    def test_pinfo_filename_path(self):
+        lines = self.pinfo_lines(pathlib.Path(self.image_filename))
+        self.assertEqual(len(lines), 5)
+        self.assertPinfoRow(
+            lines=lines,
+            image_name=str(self.image_filename),
+            image=dito.pm5544(),
+        )
+
+    def test_pinfo_filename_path_kwarg(self):
+        lines = self.pinfo_lines(image=pathlib.Path(self.image_filename))
+        self.assertEqual(len(lines), 5)
+        self.assertPinfoRow(lines=lines, image_name="image", image=dito.pm5544())
+
+    def test_pinfo_str_is_filename_by_default(self):
+        # without `resolve_names_`, a str must be interpreted as filename, even if a
+        # variable with that name exists
+        some_image = dito.pm5544()  # noqa: F841
+        f = io.StringIO()
+        with self.assertRaises(FileNotFoundError):
+            dito.pinfo("some_image", file_=f)
+
+    def test_pinfo_resolve_names_local(self):
+        some_image = dito.pm5544()
+        f = io.StringIO()
+        dito.pinfo("some_image", resolve_names_=True, file_=f)
+        lines = f.getvalue().splitlines()
+        self.assertEqual(len(lines), 5)
+        self.assertPinfoRow(lines=lines, image_name="some_image", image=some_image)
+
+    def test_pinfo_resolve_names_kwarg(self):
+        some_image = dito.pm5544()
+        f = io.StringIO()
+        dito.pinfo(foo="some_image", resolve_names_=True, file_=f)
+        lines = f.getvalue().splitlines()
+        self.assertEqual(len(lines), 5)
+        self.assertPinfoRow(lines=lines, image_name="foo", image=some_image)
+
+    def test_pinfo_resolve_names_global(self):
+        f = io.StringIO()
+        dito.pinfo("PINFO_GLOBAL_IMAGE", resolve_names_=True, file_=f)
+        lines = f.getvalue().splitlines()
+        self.assertEqual(len(lines), 5)
+        self.assertPinfoRow(
+            lines=lines,
+            image_name="PINFO_GLOBAL_IMAGE",
+            image=PINFO_GLOBAL_IMAGE,
+        )
+
+    def test_pinfo_resolve_names_local_shadows_global(self):
+        PINFO_GLOBAL_IMAGE = dito.pm5544()
+        f = io.StringIO()
+        dito.pinfo("PINFO_GLOBAL_IMAGE", resolve_names_=True, file_=f)
+        lines = f.getvalue().splitlines()
+        self.assertEqual(len(lines), 5)
+        self.assertPinfoRow(
+            lines=lines,
+            image_name="PINFO_GLOBAL_IMAGE",
+            image=PINFO_GLOBAL_IMAGE,
+        )
+
+    def test_pinfo_resolve_names_path_is_filename(self):
+        f = io.StringIO()
+        dito.pinfo(pathlib.Path(self.image_filename), resolve_names_=True, file_=f)
+        lines = f.getvalue().splitlines()
+        self.assertEqual(len(lines), 5)
+        self.assertPinfoRow(
+            lines=lines,
+            image_name=str(self.image_filename),
+            image=dito.pm5544(),
+        )
+
+    def test_pinfo_resolve_names_mixed(self):
+        some_image = dito.pm5544()
+        other_image = dito.random_image(size=(32, 16), color=False)
+        f = io.StringIO()
+        dito.pinfo(
+            "some_image",
+            other_image,
+            pathlib.Path(self.image_filename),
+            foo="PINFO_GLOBAL_IMAGE",
+            resolve_names_=True,
+            file_=f,
+        )
+        lines = f.getvalue().splitlines()
+        self.assertEqual(len(lines), 8)
+        self.assertPinfoRow(lines=lines, image_name="some_image", image=some_image)
+        self.assertPinfoRow(lines=lines, image_name="1", image=other_image)
+        self.assertPinfoRow(
+            lines=lines,
+            image_name=str(self.image_filename),
+            image=some_image,
+        )
+        self.assertPinfoRow(lines=lines, image_name="foo", image=PINFO_GLOBAL_IMAGE)
+
+    def test_pinfo_resolve_names_not_found(self):
+        f = io.StringIO()
+        with self.assertRaises(NameError):
+            dito.pinfo("this_name_does_not_exist", resolve_names_=True, file_=f)
+
+    def test_pinfo_resolve_names_no_expressions(self):
+        some_image = dito.pm5544()  # noqa: F841
+        f = io.StringIO()
+        names = (
+            "some_image[0]",
+            "some_image.T",
+            " some_image",
+            "self.image_filename",
+            "",
+        )
+        for name in names:
+            with self.subTest(name=name):
+                with self.assertRaises(ValueError):
+                    dito.pinfo(name, resolve_names_=True, file_=f)
 
 
 class pm5544_Tests(TestCase):

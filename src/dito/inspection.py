@@ -4,8 +4,10 @@ This submodule provides functionality for inspecting images and their properties
 
 import collections
 import hashlib
+import inspect
 import io
 import pathlib
+import types
 
 import cv2
 import numpy as np
@@ -101,6 +103,7 @@ def pinfo(
     *args: np.ndarray | str | pathlib.Path,
     extended_: bool = False,
     minimal_: bool = False,
+    resolve_names_: bool = False,
     file_: object | None = None,
     **kwargs: np.ndarray | str | pathlib.Path,
 ) -> None:
@@ -111,26 +114,56 @@ def pinfo(
     ----------
     *args : tuple of numpy.ndarray or str or pathlib.Path
         The images to extract info from. Can be either loaded images or filenames (as strings or pathlib.Path objects).
+        If `resolve_names_` is True, strings are interpreted as variable names instead (see below).
     extended_ : bool, optional
         If True, additional statistics are computed. See `info`.
     minimal_ : bool, optional
         If True, only shape and dtype are computed. See `info`.
+    resolve_names_ : bool, optional
+        If False (default), strings are interpreted as filenames and the images are loaded from these files.
+        If True, strings are interpreted as names of variables in the caller's namespace (first its locals, then its
+        globals), and the images are taken from these variables. Only plain variable names are supported (no
+        expressions, nothing is evaluated). Files can still be specified via `pathlib.Path` objects.
     file_ : str or file-like object, optional
         If given, the output is written to this file instead of stdout.
     **kwargs : dict
         Additional images to extract info from. The keys are used as names for the images in the output.
+        The values are handled in the same way as `args`.
 
     Returns
     -------
     None
         This function only writes output to stdout (or the given file).
+
+    Raises
+    ------
+    ValueError
+        If `resolve_names_` is True and a given string is not a valid variable name.
+    NameError
+        If `resolve_names_` is True and a given string is not found in the caller's namespace.
+    RuntimeError
+        If `resolve_names_` is True and the Python implementation does not support stack frame access.
     """
+
+    # the caller's frame must be determined here (and not in a helper function),
+    # otherwise the names would be looked up in the wrong namespace
+    caller_frame = None
+    if resolve_names_:
+        current_frame = inspect.currentframe()
+        if current_frame is None:
+            raise RuntimeError(
+                "Can't resolve names, because the Python implementation does not "
+                "support stack frame access"
+            )
+        caller_frame = current_frame.f_back
+        del current_frame
 
     # merge args and kwargs into one dictionary
     all_kwargs = collections.OrderedDict()
     for n_image, image in enumerate(args):
         if isinstance(image, str) or isinstance(image, pathlib.Path):
-            # if `image` is a filename (str or pathlib.Path), use the filename as key
+            # if `image` is a filename (str or pathlib.Path) or a variable name (str,
+            # if `resolve_names_` is True), use it as key
             all_kwargs[str(image)] = image
         else:
             # otherwise, use the position of the image in the argument list as key
@@ -140,7 +173,10 @@ def pinfo(
     header = None
     rows = []
     for image_name, image in all_kwargs.items():
-        if isinstance(image, str):
+        if resolve_names_ and isinstance(image, str):
+            # `image` is a variable name -> look it up in the caller's namespace
+            image = _resolve_name(name=image, frame=caller_frame)
+        elif isinstance(image, (str, pathlib.Path)):
             # `image` is a filename -> load it first
             image = dito.io.load(filename=image)
         image_info = info(image=image, extended=extended_, minimal=minimal_)
@@ -161,6 +197,50 @@ def pinfo(
         ftable_kwargs={"first_row_is_header": True},
         print_kwargs={"file": file_},
     )
+
+
+def _resolve_name(name: str, frame: types.FrameType) -> object:
+    """
+    Return the object bound to the variable `name` in the namespace of the given stack frame.
+
+    The frame's locals are searched first, then its globals. Only plain variable names are supported, i.e., the name
+    is never evaluated as an expression.
+
+    Parameters
+    ----------
+    name : str
+        The name of the variable to look up.
+    frame : types.FrameType
+        The stack frame whose namespace is searched.
+
+    Returns
+    -------
+    object
+        The object bound to `name`.
+
+    Raises
+    ------
+    ValueError
+        If `name` is not a valid Python identifier.
+    NameError
+        If `name` is found neither in the frame's locals nor in its globals.
+    """
+
+    if not name.isidentifier():
+        raise ValueError(
+            f"Argument 'name' must be a valid variable name, but is '{name}' "
+            "(expressions are not supported)"
+        )
+
+    frame_locals = frame.f_locals
+    if name in frame_locals:
+        return frame_locals[name]
+
+    frame_globals = frame.f_globals
+    if name in frame_globals:
+        return frame_globals[name]
+
+    raise NameError(f"Name '{name}' was not found in the caller's locals or globals")
 
 
 def hist(image: np.ndarray, bin_count: int = 256) -> np.ndarray:
