@@ -383,6 +383,94 @@ def clahe(
     return clahe_op.apply(image)
 
 
+def sigmoid(image: np.ndarray) -> np.ndarray:
+    """
+    Apply the logistic sigmoid function `1 / (1 + exp(-x))` element-wise to an image.
+
+    The computation is numerically stable, i.e., no overflow occurs for inputs with
+    large magnitudes.
+
+    Parameters
+    ----------
+    image : numpy.ndarray
+        Input image. Must be of a floating-point dtype.
+
+    Returns
+    -------
+    numpy.ndarray
+        Resulting image with values in the range `[0, 1]`, with the same shape and
+        dtype as the input image.
+
+    Raises
+    ------
+    ValueError
+        If the input image is not of a floating-point dtype.
+
+    Examples
+    --------
+    >>> sigmoid(np.array([[-np.inf, 0.0, np.inf]], dtype=np.float32))
+    array([[0. , 0.5, 1. ]], dtype=float32)
+    """
+    if not dito.core.is_float_image(image=image):
+        raise ValueError(
+            f"Image must be of a floating-point dtype (but is '{image.dtype}')"
+        )
+
+    # exp(-|x|) is always in [0, 1], so it can't overflow -> use the equivalent forms
+    # 1 / (1 + exp(-x)) for x >= 0 and exp(x) / (1 + exp(x)) for x < 0
+    exp_neg_abs = np.exp(-np.abs(image))
+    return np.where(
+        image >= 0.0,
+        1.0 / (1.0 + exp_neg_abs),
+        exp_neg_abs / (1.0 + exp_neg_abs),
+    )
+
+
+def softmax(image: np.ndarray) -> np.ndarray:
+    """
+    Apply the softmax function over all values of an image.
+
+    Each value `x_i` is mapped to `exp(x_i) / sum_j(exp(x_j))`, where the sum runs over
+    all values of the image (including all channels). Hence, the values of the result
+    sum up to one.
+
+    The computation is numerically stable, i.e., the maximum value is subtracted before
+    the exponentiation to prevent overflow.
+
+    Parameters
+    ----------
+    image : numpy.ndarray
+        Input image. Must be of a floating-point dtype.
+
+    Returns
+    -------
+    numpy.ndarray
+        Resulting image with values in the range `[0, 1]` which sum up to one, with the
+        same shape and dtype as the input image.
+
+    Raises
+    ------
+    ValueError
+        If the input image is not of a floating-point dtype.
+
+    Examples
+    --------
+    >>> softmax(np.array([[0.0, 0.0], [0.0, 0.0]], dtype=np.float32))
+    array([[0.25, 0.25],
+           [0.25, 0.25]], dtype=float32)
+    """
+    if not dito.core.is_float_image(image=image):
+        raise ValueError(
+            f"Image must be of a floating-point dtype (but is '{image.dtype}')"
+        )
+
+    if image.size == 0:
+        return image.copy()
+
+    exp_shifted = np.exp(image - np.max(image))
+    return exp_shifted / np.sum(exp_shifted)
+
+
 #
 # thresholding
 #

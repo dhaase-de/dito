@@ -2622,10 +2622,107 @@ class shifted_diff_Tests(DiffTestCase):
         self.assertEqualImages(result, expected_result)
 
 
+class sigmoid_Tests(TestCase):
+    def test_sigmoid_values(self):
+        image = np.array([[-2.0, -0.5, 0.0, 0.5, 2.0]], dtype=np.float64)
+        result = dito.sigmoid(image=image)
+        expected_result = 1.0 / (1.0 + np.exp(-image))
+        self.assertEqualImages(result, expected_result)
+
+    def test_sigmoid_dtypes(self):
+        for dtype in (np.float16, np.float32, np.float64):
+            with self.subTest(dtype=dtype):
+                image = np.array([[-1.0, 0.0, 1.0]], dtype=dtype)
+                result = dito.sigmoid(image=image)
+                self.assertEqual(result.dtype, dtype)
+                self.assertEqual(result.shape, image.shape)
+                self.assertEqual(result[0, 1], 0.5)
+
+    def test_sigmoid_color_image(self):
+        image = np.linspace(-5.0, 5.0, 2 * 3 * 3, dtype=np.float32).reshape(2, 3, 3)
+        result = dito.sigmoid(image=image)
+        self.assertEqual(result.dtype, image.dtype)
+        self.assertEqual(result.shape, image.shape)
+        self.assertTrue(np.all(result > 0.0))
+        self.assertTrue(np.all(result < 1.0))
+
+    def test_sigmoid_symmetry(self):
+        image = np.linspace(-10.0, 10.0, 21, dtype=np.float64).reshape(3, 7)
+        self.assertEqualImages(
+            dito.sigmoid(image=-image), 1.0 - dito.sigmoid(image=image)
+        )
+
+    def test_sigmoid_no_overflow(self):
+        image = np.array([[-np.inf, -1000.0, 1000.0, np.inf]], dtype=np.float32)
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            result = dito.sigmoid(image=image)
+        expected_result = np.array([[0.0, 0.0, 1.0, 1.0]], dtype=np.float32)
+        self.assertEqualImages(result, expected_result)
+
+    def test_sigmoid_raise_non_float(self):
+        for dtype in (np.uint8, np.int32, bool):
+            with self.subTest(dtype=dtype):
+                image = np.zeros(shape=(2, 3), dtype=dtype)
+                with self.assertRaises(ValueError):
+                    dito.sigmoid(image=image)
+
+
 class size_Tests(TestCase):
     def test_size(self):
         image = dito.pm5544()
         self.assertEqual(dito.size(image), (768, 576))
+
+
+class softmax_Tests(TestCase):
+    def test_softmax_values(self):
+        image = np.array([[0.0, np.log(2.0)]], dtype=np.float64)
+        result = dito.softmax(image=image)
+        expected_result = np.array([[1.0 / 3.0, 2.0 / 3.0]], dtype=np.float64)
+        self.assertEqualImages(result, expected_result)
+
+    def test_softmax_dtypes(self):
+        for dtype in (np.float16, np.float32, np.float64):
+            with self.subTest(dtype=dtype):
+                image = np.zeros(shape=(2, 2), dtype=dtype)
+                result = dito.softmax(image=image)
+                self.assertEqual(result.dtype, dtype)
+                self.assertEqual(result.shape, image.shape)
+                self.assertTrue(np.all(result == 0.25))
+
+    def test_softmax_color_image_sums_to_one(self):
+        # softmax runs over all values (including all channels), not per channel
+        image = np.linspace(-5.0, 5.0, 2 * 3 * 3, dtype=np.float32).reshape(2, 3, 3)
+        result = dito.softmax(image=image)
+        self.assertEqual(result.dtype, image.dtype)
+        self.assertEqual(result.shape, image.shape)
+        self.assertAlmostEqual(float(np.sum(result)), 1.0, places=6)
+        self.assertEqual(dito.argmax(result), dito.argmax(image))
+
+    def test_softmax_shift_invariance(self):
+        image = np.linspace(-3.0, 3.0, 12, dtype=np.float64).reshape(3, 4)
+        self.assertEqualImages(
+            dito.softmax(image=image + 100.0), dito.softmax(image=image)
+        )
+
+    def test_softmax_no_overflow(self):
+        image = np.array([[1000.0, 1000.0]], dtype=np.float32)
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            result = dito.softmax(image=image)
+        expected_result = np.array([[0.5, 0.5]], dtype=np.float32)
+        self.assertEqualImages(result, expected_result)
+
+    def test_softmax_empty_image(self):
+        image = np.zeros(shape=(0, 3), dtype=np.float32)
+        result = dito.softmax(image=image)
+        self.assertEqual(result.dtype, image.dtype)
+        self.assertEqual(result.shape, image.shape)
+
+    def test_softmax_raise_non_float(self):
+        for dtype in (np.uint8, np.int32, bool):
+            with self.subTest(dtype=dtype):
+                image = np.zeros(shape=(2, 3), dtype=dtype)
+                with self.assertRaises(ValueError):
+                    dito.softmax(image=image)
 
 
 class split_channels_Tests(TestCase):
