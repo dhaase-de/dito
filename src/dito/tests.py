@@ -15,9 +15,9 @@ except ImportError:
     print("Could not import matplotlib -- skipping its related tests")
 
 
-####
-# %%% base classes
-####
+#
+# base classes
+#
 
 
 class TestCase(unittest.TestCase):
@@ -51,6 +51,15 @@ class TestCase(unittest.TestCase):
         self.assertTrue(np.any(x != y))
 
 
+class PM5544FileMixin:
+    """
+    Mixin providing the filename and the shape of the PM5544 test image file.
+    """
+
+    image_filename = os.path.join(dito.RESOURCES_FILENAMES["image:PM5544"])
+    shape = (576, 768, 3)
+
+
 class TempDirTestCase(TestCase):
     def setUp(self):
         self.temp_dir = dito.get_temp_dir(prefix="dito.tests.")
@@ -77,9 +86,9 @@ class DiffTestCase(TestCase):
         self.image2_float64 = np.array([[1.0, 0.0]], dtype=np.float64)
 
 
-####
-# %%% test cases
-####
+#
+# test cases
+#
 
 
 class CachedImageLoader_Test(TempDirTestCase):
@@ -541,6 +550,19 @@ class cv_version_Tests(TestCase):
             self.assertIsInstance(number, int)
 
 
+class decode_Tests(PM5544FileMixin, TestCase):
+    def test_decode_default(self):
+        with open(self.image_filename, "rb") as f:
+            image = dito.decode(b=f.read())
+        self.assertNumpyShape(image, self.shape)
+        self.assertAlmostEqual(np.mean(image), 121.3680261682581)
+
+    def test_decode_grayscale(self):
+        with open(self.image_filename, "rb") as f:
+            image = dito.decode(b=f.read(), color=False)
+        self.assertNumpyShape(image, self.shape[:2])
+
+
 class dtype_common_Test(TestCase):
     def test_dtype_common_cases(self):
         cases = [
@@ -665,6 +687,27 @@ class encode_Tests(TestCase):
         image_encoded = dito.encode(image=image)
         image_decoded = dito.decode(b=image_encoded)
         self.assertEqualImages(image, image_decoded)
+
+
+class flip_channels_Tests(TestCase):
+    def setUp(self):
+        self.image = dito.pm5544()
+
+    def test_flip_channels_values(self):
+        image_flipped = dito.flip_channels(image=self.image)
+        for n_channel in range(3):
+            self.assertEqualImages(
+                self.image[:, :, n_channel], image_flipped[:, :, 2 - n_channel]
+            )
+
+    def test_flip_channels_once_neq(self):
+        image_flipped = dito.flip_channels(image=self.image)
+        self.assertDifferingImages(self.image, image_flipped)
+
+    def test_flip_channels_twice(self):
+        image_flipped = dito.flip_channels(image=self.image)
+        image_flipped_flipped = dito.flip_channels(image=image_flipped)
+        self.assertEqualImages(self.image, image_flipped_flipped)
 
 
 class gamma_Tests(TestCase):
@@ -865,6 +908,58 @@ class hash_image_any_pixel_order_Tests(TestCase):
 
         self.assertNotEqual(digest, digest_shuffled)
         self.assertEqual(digest_any_pixel_order, digest_any_pixel_order_shuffled)
+
+
+class hist_Tests(TestCase):
+    def setUp(self):
+        self.image = dito.pm5544()
+
+    def test_hist_color(self):
+        h = dito.hist(self.image, bin_count=256)
+        self.assertAlmostEqual(h[0], 328389.0)
+        self.assertAlmostEqual(h[6], 1512.0)
+        self.assertAlmostEqual(h[86], 0.0)
+        self.assertAlmostEqual(h[122], 330802.0)
+        self.assertAlmostEqual(h[134], 7.0)
+        self.assertAlmostEqual(h[191], 112044.0)
+        self.assertAlmostEqual(h[195], 3.0)
+        self.assertAlmostEqual(h[255], 212526.0)
+
+    def test_hist_gray(self):
+        image_b = self.image[:, :, 0]
+        h = dito.hist(image_b, bin_count=256)
+        self.assertAlmostEqual(h[11], 18036.0)
+        self.assertAlmostEqual(h[73], 88.0)
+        self.assertAlmostEqual(h[170], 2528.0)
+        self.assertAlmostEqual(h[255], 70842.0)
+
+    def test_hist_gray_2dim_vs_3dim(self):
+        image_2dim = self.image[:, :, 0]
+        h_2dim = dito.hist(image_2dim, bin_count=256)
+
+        image_3dim = image_2dim.copy()
+        image_3dim.shape = image_3dim.shape + (1,)
+        h_3dim = dito.hist(image_3dim, bin_count=256)
+
+        self.assertEqual(len(h_2dim), len(h_3dim))
+        for value_2dim, value_3dim in zip(h_2dim, h_3dim):
+            self.assertAlmostEqual(value_2dim, value_3dim)
+
+    def test_hist_gray_vs_color(self):
+        image_b = self.image[:, :, 0]
+        image_g = self.image[:, :, 1]
+        image_r = self.image[:, :, 2]
+
+        h_sum = (
+            dito.hist(image_b, bin_count=256)
+            + dito.hist(image_g, bin_count=256)
+            + dito.hist(image_r, bin_count=256)
+        )
+        h_color = dito.hist(self.image, bin_count=256)
+
+        self.assertEqual(len(h_sum), len(h_color))
+        for value_sum, value_color in zip(h_sum, h_color):
+            self.assertAlmostEqual(value_sum, value_color)
 
 
 class human_bytes_Tests(TestCase):
@@ -1183,12 +1278,7 @@ class is_gray_Tests(TestCase):
         self.assertFalse(dito.is_gray(self.image[:, :, 0:2]))
 
 
-class load_Tests(TempDirTestCase):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.image_filename = os.path.join(dito.RESOURCES_FILENAMES["image:PM5544"])
-        self.shape = (576, 768, 3)
-
+class load_Tests(PM5544FileMixin, TempDirTestCase):
     def test_load_default(self):
         image = dito.load(filename=self.image_filename)
         self.assertNumpyShape(image, self.shape)
@@ -1878,6 +1968,13 @@ class pinfo_Tests(TempDirTestCase):
         self.assertEqual(len(lines), 5)
 
 
+class pm5544_Tests(TestCase):
+    def test_pm5544_load(self):
+        image = dito.pm5544()
+        self.assertIsImage(image)
+        self.assertEqual(image.shape, (576, 768, 3))
+
+
 class random_image_Tests(TestCase):
     def test_random_image_color(self):
         image_size = (256, 128)
@@ -1908,6 +2005,17 @@ class resize_Tests(TestCase):
         image_bool = image > 127
         image_resized = dito.resize(image_bool, 0.5)
         self.assertEqual(image_resized.shape, (288, 384, 3))
+
+
+class RESOURCES_Tests(TestCase):
+    def test_RESOURCES_dir_exists(self):
+        self.assertTrue(os.path.exists(dito.RESOURCES_DIR))
+
+    def test_RESOURCES_files_exist(self):
+        for filename in dito.RESOURCES_FILENAMES.values():
+            self.assertTrue(
+                os.path.exists(filename), f"Data file '{filename}' does not exist"
+            )
 
 
 class rotate_Tests(TestCase):
@@ -2156,6 +2264,12 @@ class shifted_diff_Tests(DiffTestCase):
         )
         expected_result = np.array([[0.0, 1.0]], dtype=np.float64)
         self.assertEqualImages(result, expected_result)
+
+
+class size_Tests(TestCase):
+    def test_size(self):
+        image = dito.pm5544()
+        self.assertEqual(dito.size(image), (768, 576))
 
 
 class split_channels_Tests(TestCase):
@@ -2510,6 +2624,14 @@ class text_Tests(TestCase):
         self.assertDifferingImages(text_image_no_rotation, text_image_rotation)
 
 
+class tir_Tests(TestCase):
+    def test_tir_args(self):
+        items = (1.24, -1.87)
+        self.assertEqual(dito.tir(*items), (1, -2))
+        self.assertEqual(dito.tir(items), (1, -2))
+        self.assertEqual(dito.tir(list(items)), (1, -2))
+
+
 class VideoSaver_Tests(TempDirTestCase):
     def test_VideoSaver_random_video(self):
         # video settings
@@ -2561,48 +2683,8 @@ class VideoSaver_Tests(TempDirTestCase):
                     self.assertRaises(ValueError, lambda: saver.append(image=image))
 
 
-####
-# %%% test cases (old)
-####
-
-
-class core_Tests(TestCase):
-    def test_flip_channels_values(self):
-        image = dito.pm5544()
-        image_flipped = dito.flip_channels(image=image)
-        for n_channel in range(3):
-            self.assertEqualImages(
-                image[:, :, n_channel], image_flipped[:, :, 2 - n_channel]
-            )
-
-    def test_flip_channels_once_neq(self):
-        image = dito.pm5544()
-        image_flipped = dito.flip_channels(image=image)
-        self.assertDifferingImages(image, image_flipped)
-
-    def test_flip_channels_twice(self):
-        image = dito.pm5544()
-        image_flipped = dito.flip_channels(image=image)
-        image_flipped_flipped = dito.flip_channels(image=image_flipped)
-        self.assertEqualImages(image, image_flipped_flipped)
-
-
-class data_Tests(TestCase):
-    def test_data_dir_exists(self):
-        self.assertTrue(os.path.exists(dito.RESOURCES_DIR))
-
-    def test_data_files_exists(self):
-        for filename in dito.RESOURCES_FILENAMES.values():
-            self.assertTrue(
-                os.path.exists(filename), f"Data file '{filename}' does not exist"
-            )
-
-    def test_pm5544_load(self):
-        image = dito.pm5544()
-        self.assertIsImage(image)
-        self.assertEqual(image.shape, (576, 768, 3))
-
-    def test_xslope_width256(self):
+class xslope_Tests(TestCase):
+    def test_xslope_width_256(self):
         for height in (1, 32):
             slope = dito.xslope(height=height, width=256)
             self.assertIsImage(slope)
@@ -2612,7 +2694,7 @@ class data_Tests(TestCase):
                 for y in range(height):
                     self.assertEqual(slope[y, x], x)
 
-    def test_xslope_widthNot256(self):
+    def test_xslope_width_not_256(self):
         height = 1
         for width in (2, 32, 256, 1000):
             slope = dito.xslope(height=height, width=width)
@@ -2623,6 +2705,8 @@ class data_Tests(TestCase):
                 self.assertEqual(slope[y, 0], 0)
                 self.assertEqual(slope[y, width - 1], 255)
 
+
+class yslope_Tests(TestCase):
     def test_yslope(self):
         height = 256
         width = 32
@@ -2633,97 +2717,6 @@ class data_Tests(TestCase):
         for x in range(width):
             for y in range(height):
                 self.assertEqual(slope[y, x], y)
-
-
-class geometry_Tests(TestCase):
-    def test_size(self):
-        image = dito.pm5544()
-        self.assertEqual(dito.size(image), (768, 576))
-
-
-class infos_Tests(TestCase):
-    def test_hist_color(self):
-        image = dito.pm5544()
-        h = dito.hist(image, bin_count=256)
-        self.assertAlmostEqual(h[0], 328389.0)
-        self.assertAlmostEqual(h[6], 1512.0)
-        self.assertAlmostEqual(h[86], 0.0)
-        self.assertAlmostEqual(h[122], 330802.0)
-        self.assertAlmostEqual(h[134], 7.0)
-        self.assertAlmostEqual(h[191], 112044.0)
-        self.assertAlmostEqual(h[195], 3.0)
-        self.assertAlmostEqual(h[255], 212526.0)
-
-    def test_hist_gray(self):
-        image = dito.pm5544()
-        image_b = image[:, :, 0]
-        h = dito.hist(image_b, bin_count=256)
-        self.assertAlmostEqual(h[11], 18036.0)
-        self.assertAlmostEqual(h[73], 88.0)
-        self.assertAlmostEqual(h[170], 2528.0)
-        self.assertAlmostEqual(h[255], 70842.0)
-
-    def test_hist_gray_2dim_vs_3dim(self):
-        image = dito.pm5544()
-
-        image_2dim = image[:, :, 0]
-        h_2dim = dito.hist(image_2dim, bin_count=256)
-
-        image_3dim = image_2dim.copy()
-        image_3dim.shape = image_3dim.shape + (1,)
-        h_3dim = dito.hist(image_3dim, bin_count=256)
-
-        self.assertEqual(len(h_2dim), len(h_3dim))
-        for value_2dim, value_3dim in zip(h_2dim, h_3dim):
-            self.assertAlmostEqual(value_2dim, value_3dim)
-
-    def test_hist_gray_vs_color(self):
-        image = dito.pm5544()
-
-        image_b = image[:, :, 0]
-        image_g = image[:, :, 1]
-        image_r = image[:, :, 2]
-
-        h_sum = (
-            dito.hist(image_b, bin_count=256)
-            + dito.hist(image_g, bin_count=256)
-            + dito.hist(image_r, bin_count=256)
-        )
-        h_color = dito.hist(image, bin_count=256)
-
-        self.assertEqual(len(h_sum), len(h_color))
-        for value_sum, value_color in zip(h_sum, h_color):
-            self.assertAlmostEqual(value_sum, value_color)
-
-
-class io_Tests(TestCase):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.image_filename = os.path.join(dito.RESOURCES_FILENAMES["image:PM5544"])
-        self.shape = (576, 768, 3)
-
-    def test_decode_default(self):
-        with open(self.image_filename, "rb") as f:
-            image = dito.decode(b=f.read())
-        self.assertNumpyShape(image, self.shape)
-        self.assertAlmostEqual(np.mean(image), 121.3680261682581)
-
-    def test_decode_grayscale(self):
-        with open(self.image_filename, "rb") as f:
-            image = dito.decode(b=f.read(), color=False)
-        self.assertNumpyShape(image, self.shape[:2])
-
-
-class transforms_Tests(TestCase):
-    pass
-
-
-class utils_Tests(TestCase):
-    def test_tir_args(self):
-        items = (1.24, -1.87)
-        self.assertEqual(dito.tir(*items), (1, -2))
-        self.assertEqual(dito.tir(items), (1, -2))
-        self.assertEqual(dito.tir(list(items)), (1, -2))
 
 
 if __name__ == "__main__":
