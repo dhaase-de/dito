@@ -472,6 +472,96 @@ class ContourFinder_Tests(TestCase):
         self.assertEqual(len(self.contour_finder), 5)
 
 
+class ContourList_Tests(TestCase):
+    @staticmethod
+    def square(x, y, side_length):
+        """
+        Return an axis-aligned square contour with top-left corner `(x, y)`.
+        """
+        x2 = x + side_length - 1
+        y2 = y + side_length - 1
+        points = np.array([[x, y], [x2, y], [x2, y2], [x, y2]], dtype=np.int32)
+        return dito.Contour(points=points)
+
+    def setUp(self):
+        # indices 1 and 3 share the largest area, indices 2 and 4 the smallest one
+        self.contour_list = dito.ContourList(
+            contours_=[
+                self.square(x=0, y=0, side_length=10),
+                self.square(x=50, y=0, side_length=20),
+                self.square(x=100, y=0, side_length=5),
+                self.square(x=150, y=0, side_length=20),
+                self.square(x=200, y=0, side_length=5),
+            ]
+        )
+        self.empty_contour_list = dito.ContourList(contours_=[])
+
+    def test_ContourList_find_largest(self):
+        for mode in ("draw", "calc"):
+            with self.subTest(mode=mode):
+                self.assertEqual(self.contour_list.find_largest(mode=mode), 1)
+                self.assertIs(
+                    self.contour_list.find_largest(return_index=False, mode=mode),
+                    self.contour_list[1],
+                )
+
+    def test_ContourList_find_largest_default_args(self):
+        self.assertEqual(self.contour_list.find_largest(), 1)
+        self.assertIs(
+            self.contour_list.find_largest(return_index=False),
+            self.contour_list[1],
+        )
+
+    def test_ContourList_find_smallest(self):
+        for mode in ("draw", "calc"):
+            with self.subTest(mode=mode):
+                self.assertEqual(self.contour_list.find_smallest(mode=mode), 2)
+                self.assertIs(
+                    self.contour_list.find_smallest(return_index=False, mode=mode),
+                    self.contour_list[2],
+                )
+
+    def test_ContourList_find_smallest_default_args(self):
+        self.assertEqual(self.contour_list.find_smallest(), 2)
+        self.assertIs(
+            self.contour_list.find_smallest(return_index=False),
+            self.contour_list[2],
+        )
+
+    def test_ContourList_single_contour(self):
+        contour_list = dito.ContourList(
+            contours_=[self.square(x=0, y=0, side_length=10)]
+        )
+        self.assertEqual(contour_list.find_largest(), 0)
+        self.assertEqual(contour_list.find_smallest(), 0)
+
+    def test_ContourList_empty(self):
+        for return_index in (True, False):
+            with self.subTest(return_index=return_index):
+                self.assertIsNone(
+                    self.empty_contour_list.find_largest(return_index=return_index)
+                )
+                self.assertIsNone(
+                    self.empty_contour_list.find_smallest(return_index=return_index)
+                )
+
+    def test_ContourList_invalid_mode(self):
+        funcs = (
+            self.contour_list.find_largest,
+            self.contour_list.find_smallest,
+        )
+        for func in funcs:
+            with self.subTest(func=func.__name__):
+                with self.assertRaises(ValueError):
+                    func(mode="invalid")
+
+    def test_ContourList_does_not_modify(self):
+        contour_list_copy = self.contour_list.copy()
+        self.contour_list.find_largest()
+        self.contour_list.find_smallest()
+        self.assertEqual(self.contour_list, contour_list_copy)
+
+
 class convert_Tests(TestCase):
     def test_convert_identical(self):
         image = dito.xslope(height=32, width=256)

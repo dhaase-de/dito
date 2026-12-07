@@ -1551,37 +1551,107 @@ class ContourList:
             max_value=max_value,
         )
 
-    def find_largest(self, return_index: bool = True) -> int | Contour | None:
+    def _find_extreme_area_index(self, largest: bool, mode: str) -> int | None:
+        """
+        Return the index of the contour with the largest or smallest area.
+
+        Parameters
+        ----------
+        largest : bool
+            If `True`, search for the largest area. Otherwise, search for the smallest
+            area.
+        mode : str
+            The mode to use for computing the area. See `Contour.get_area` for details.
+
+        Returns
+        -------
+        int or None
+            The index of the contour with the largest or smallest area. If multiple
+            contours share this area, the lowest index among them is returned. If the
+            contour list is empty, returns None.
+        """
+        extreme_area = None
+        extreme_index = None
+        for n_contour, contour in enumerate(self.contours):
+            area = contour.get_area(mode=mode)
+            if extreme_area is None:
+                is_more_extreme = True
+            elif largest:
+                is_more_extreme = area > extreme_area
+            else:
+                is_more_extreme = area < extreme_area
+            if is_more_extreme:
+                extreme_area = area
+                extreme_index = n_contour
+        return extreme_index
+
+    def find_largest(
+        self,
+        return_index: bool = True,
+        mode: str = "draw",
+    ) -> int | Contour | None:
         """
         Return the contour (or the contour index) with the largest area.
+
+        If multiple contours share the largest area, the first one of them is returned.
 
         Parameters
         ----------
         return_index : bool, optional
             If `True`, return the index of the largest contour. Otherwise, return the contour object itself.
             Default is `True`.
+        mode : str, optional
+            The mode to use for computing the area. See `Contour.get_area` for details. Default is 'draw'.
 
         Returns
         -------
         int or Contour or None
             The index of the largest contour if `return_index` is `True`, or the largest contour object if
             `return_index` is `False`. If no contour is found, returns None.
-        """
-        max_area = None
-        argmax_area = None
-        for n_contour, contour in enumerate(self.contours):
-            area = contour.get_area()
-            if (max_area is None) or (area > max_area):
-                max_area = area
-                argmax_area = n_contour
 
-        if argmax_area is None:
-            return None
+        See Also
+        --------
+        find_smallest : Return the contour (or the contour index) with the smallest area.
+        """
+        index = self._find_extreme_area_index(largest=True, mode=mode)
+        if (index is None) or return_index:
+            return index
         else:
-            if return_index:
-                return argmax_area
-            else:
-                return self.contours[argmax_area]
+            return self.contours[index]
+
+    def find_smallest(
+        self,
+        return_index: bool = True,
+        mode: str = "draw",
+    ) -> int | Contour | None:
+        """
+        Return the contour (or the contour index) with the smallest area.
+
+        If multiple contours share the smallest area, the first one of them is returned.
+
+        Parameters
+        ----------
+        return_index : bool, optional
+            If `True`, return the index of the smallest contour. Otherwise, return the contour object itself.
+            Default is `True`.
+        mode : str, optional
+            The mode to use for computing the area. See `Contour.get_area` for details. Default is 'draw'.
+
+        Returns
+        -------
+        int or Contour or None
+            The index of the smallest contour if `return_index` is `True`, or the smallest contour object if
+            `return_index` is `False`. If no contour is found, returns None.
+
+        See Also
+        --------
+        find_largest : Return the contour (or the contour index) with the largest area.
+        """
+        index = self._find_extreme_area_index(largest=False, mode=mode)
+        if (index is None) or return_index:
+            return index
+        else:
+            return self.contours[index]
 
     def draw_all(
         self,
