@@ -332,7 +332,7 @@ class clip_Tests(TestCase):
     def test_clip_input_unchanged(self):
         image = np.array([[-2.0, -1.0, 0.0, 1.0, 2.0]], dtype=np.float32)
         image_copy = image.copy()
-        image_clipped = dito.clip_01(image=image)
+        _ = dito.clip_01(image=image)
         self.assertEqualImages(image, image_copy)
 
 
@@ -639,6 +639,9 @@ class fig_to_image_Tests(TestCase):
         xs = list(range(10))
         ys = [x**2 for x in xs]
         self.ax.plot(xs, ys)
+
+    def tearDown(self):
+        plt.close(self.fig)
 
     def test_fig_to_image_shape(self):
         sizes = [
@@ -1863,6 +1866,15 @@ class otsu_Tests(TestCase):
         self.assertIsInstance(result[1], np.ndarray)
 
 
+class otsu_theta_Tests(TestCase):
+    def test_otsu_theta(self):
+        image = dito.pm5544()
+        image_gray = dito.as_gray(image)
+        theta = dito.otsu_theta(image=image_gray)
+        self.assertIsInstance(theta, float)
+        self.assertAlmostEqual(theta, 89.0)
+
+
 class PaddedImageIndexer_Tests(TestCase):
     def setUp(self):
         self.image = dito.data.pm5544()
@@ -1944,15 +1956,6 @@ class PaddedImageIndexer_Tests(TestCase):
     def test_PaddedImageIndexer_raise_on_start_larger_than_stop(self):
         self.assertRaises(ValueError, lambda: self.indexer[100:10, :, :])
         self.assertRaises(ValueError, lambda: self.indexer[slice(1000, None), :, :])
-
-
-class otsu_theta_Tests(TestCase):
-    def test_otsu_theta(self):
-        image = dito.pm5544()
-        image_gray = dito.as_gray(image)
-        theta = dito.otsu_theta(image=image_gray)
-        self.assertIsInstance(theta, float)
-        self.assertAlmostEqual(theta, 89.0)
 
 
 class pinfo_Tests(TempDirTestCase):
@@ -2344,7 +2347,7 @@ class stack_channels_Tests(TestCase):
             stacked_image[:, : self.image.shape[1]], self.image[:, :, 0]
         )
 
-    def test_row_mode(self):
+    def test_col_mode(self):
         stacked_image = dito.stack_channels(image=self.image, mode="col")
         self.assertEqual(len(stacked_image.shape), 2)
         self.assertEqual(stacked_image.shape[0], 3 * self.image.shape[0])
