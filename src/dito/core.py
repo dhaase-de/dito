@@ -1807,6 +1807,10 @@ def normalize(
       - 'zminmax': no additional keyword arguments are used
       - 'percentile': the following arguments are optional:
         - 'q' or 'p' (float): percentile to be used for lower and upper bounds (default: 2.0)
+
+    If the source interval is empty (i.e., `lower == upper`, which happens for the modes 'minmax', 'zminmax' and
+    'percentile' if the image is constant), values greater than the interval bound are mapped to the maximum and all
+    other values to the minimum of the data type range. In particular, a constant image is mapped to the minimum.
     """
 
     if mode == "none":
@@ -1814,7 +1818,10 @@ def normalize(
 
     elif mode == "interval":
         # interval range to be spread out to the "full" interval range
-        (lower_source, upper_source) = sorted((kwargs["lower"], kwargs["upper"]))
+        # (converted to float to prevent integer overflows when computing the interval width)
+        (lower_source, upper_source) = sorted(
+            (float(kwargs["lower"]), float(kwargs["upper"]))
+        )
 
         # the target interval range depends on the image's data type
         (lower_target, upper_target) = dtype_range(image.dtype)
@@ -1822,11 +1829,20 @@ def normalize(
         # we temporarily work with a float image (because values outside the target interval can occur)
         image_work = image.astype("float").copy()
 
-        # spread the given interval to the full range, clip outlier values
-        image_work = (image_work - lower_source) / (upper_source - lower_source) * (
-            upper_target - lower_target
-        ) + lower_target
-        image_work = clip(image=image_work, lower=lower_target, upper=upper_target)
+        if upper_source > lower_source:
+            # spread the given interval to the full range, clip outlier values
+            # (keep the order of operations to retain the exact rounding behavior)
+            image_work = (image_work - lower_source) / (
+                upper_source - lower_source
+            ) * (upper_target - lower_target) + lower_target
+            image_work = clip(
+                image=image_work, lower=lower_target, upper=upper_target
+            )
+        else:
+            # degenerate (empty) source interval, e.g., for 'minmax' on a constant image:
+            # use the limit case of the mapping above (a step function) instead of dividing by zero,
+            # i.e., values above the interval are mapped to the upper target value and all others to the lower one
+            image_work = np.where(image_work > lower_source, upper_target, lower_target)
 
         # return an image with the original data type
         return image_work.astype(image.dtype)

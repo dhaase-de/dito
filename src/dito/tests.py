@@ -3,6 +3,7 @@ import io
 import os.path
 import pathlib
 import unittest
+import warnings
 
 import cv2
 import numpy as np
@@ -1924,6 +1925,70 @@ class normalize_Tests(TestCase):
             ),
             mode="percentile",
             p=10.0,
+        )
+
+    def run_in_out_test_no_warnings(self, image_in, image_out, **kwargs):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            self.run_in_out_test(image_in=image_in, image_out=image_out, **kwargs)
+
+    def test_normalize_minmax_constant_uint8(self):
+        self.run_in_out_test_no_warnings(
+            image_in=np.array([[7, 7, 7]], dtype=np.uint8),
+            image_out=np.array([[0, 0, 0]], dtype=np.uint8),
+            mode="minmax",
+        )
+
+    def test_normalize_minmax_constant_int8(self):
+        self.run_in_out_test_no_warnings(
+            image_in=np.array([[7, 7, 7]], dtype=np.int8),
+            image_out=np.array([[-128, -128, -128]], dtype=np.int8),
+            mode="minmax",
+        )
+
+    def test_normalize_minmax_constant_float32(self):
+        self.run_in_out_test_no_warnings(
+            image_in=np.array([[0.3, 0.3, 0.3]], dtype=np.float32),
+            image_out=np.array([[0.0, 0.0, 0.0]], dtype=np.float32),
+            mode="minmax",
+        )
+
+    def test_normalize_minmax_constant_bool(self):
+        self.run_in_out_test_no_warnings(
+            image_in=np.array([[True, True]], dtype=bool),
+            image_out=np.array([[False, False]], dtype=bool),
+            mode="minmax",
+        )
+
+    def test_normalize_minmax_full_range_int8(self):
+        # the interval width (255) does not fit into int8
+        self.run_in_out_test_no_warnings(
+            image_in=np.array([[-128, 127]], dtype=np.int8),
+            image_out=np.array([[-128, 127]], dtype=np.int8),
+            mode="minmax",
+        )
+
+    def test_normalize_zminmax_constant_zero_float32(self):
+        self.run_in_out_test_no_warnings(
+            image_in=np.array([[0.0, 0.0, 0.0]], dtype=np.float32),
+            image_out=np.array([[0.0, 0.0, 0.0]], dtype=np.float32),
+            mode="zminmax",
+        )
+
+    def test_normalize_percentile_constant_uint8(self):
+        self.run_in_out_test_no_warnings(
+            image_in=np.array([[7, 7, 7]], dtype=np.uint8),
+            image_out=np.array([[0, 0, 0]], dtype=np.uint8),
+            mode="percentile",
+        )
+
+    def test_normalize_interval_empty_uint8(self):
+        self.run_in_out_test_no_warnings(
+            image_in=np.array([[0, 4, 5, 6, 255]], dtype=np.uint8),
+            image_out=np.array([[0, 0, 0, 255, 255]], dtype=np.uint8),
+            mode="interval",
+            lower=5,
+            upper=5,
         )
 
     def test_normalize_raise_invalid_mode(self):
