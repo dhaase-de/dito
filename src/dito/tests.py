@@ -2126,10 +2126,6 @@ class parse_shape_Tests(TestCase):
 
 
 class otsu_Tests(TestCase):
-    def test_otsu_raise(self):
-        image = dito.pm5544()
-        self.assertRaises(ValueError, lambda: dito.otsu(image=image))
-
     def test_otsu_return(self):
         image = dito.pm5544()
         image_gray = dito.as_gray(image)
@@ -2139,6 +2135,64 @@ class otsu_Tests(TestCase):
         self.assertIsInstance(result[0], float)
         self.assertIsInstance(result[1], np.ndarray)
 
+    def test_otsu_n_dimensional(self):
+        # the result must equal the one of the 2D gray image (Otsu only depends on the
+        # value histogram), reshaped to the input shape
+        image_gray = dito.as_gray(dito.pm5544())
+        (theta_expected, result_expected) = dito.otsu(image=image_gray)
+        shapes = (
+            (576 * 768,),
+            (576, 768, 1),
+            (576, 384, 2),
+            (4, 144, 768),
+            (2, 2, 144, 768, 1),
+        )
+        for shape in shapes:
+            with self.subTest(shape=shape):
+                (theta, result) = dito.otsu(image=image_gray.reshape(shape))
+                self.assertEqual(theta, theta_expected)
+                self.assertEqual(result.dtype, result_expected.dtype)
+                self.assertEqual(result.shape, shape)
+                self.assertTrue(np.array_equal(result, result_expected.reshape(shape)))
+
+    def test_otsu_non_contiguous(self):
+        image_gray = dito.as_gray(dito.pm5544())
+        (theta_expected, result_expected) = dito.otsu(image=image_gray)
+        image_stacked = np.stack([image_gray, image_gray], axis=-1)
+        image_non_contiguous = image_stacked[:, :, :1]
+        self.assertFalse(image_non_contiguous.flags["C_CONTIGUOUS"])
+        (theta, result) = dito.otsu(image=image_non_contiguous)
+        self.assertEqual(theta, theta_expected)
+        self.assertEqual(result.shape, image_non_contiguous.shape)
+        self.assertTrue(np.array_equal(result[:, :, 0], result_expected))
+
+    def test_otsu_color_image(self):
+        # channels are not handled specially: thresholding a color image must equal
+        # thresholding the same values arranged as a 2D array
+        image = dito.pm5544()
+        (theta_expected, result_expected) = dito.otsu(image=image.reshape(-1, 3))
+        (theta, result) = dito.otsu(image=image)
+        self.assertEqual(theta, theta_expected)
+        self.assertEqual(result.dtype, image.dtype)
+        self.assertEqual(result.shape, image.shape)
+        self.assertTrue(np.array_equal(result, result_expected.reshape(image.shape)))
+
+
+class otsu_image_Tests(TestCase):
+    def test_otsu_image(self):
+        image_gray = dito.as_gray(dito.pm5544())
+        result = dito.otsu_image(image=image_gray)
+        self.assertEqual(result.dtype, image_gray.dtype)
+        self.assertEqual(result.shape, image_gray.shape)
+        self.assertTrue(np.all((result == 0) | (result == 255)))
+
+    def test_otsu_image_color(self):
+        image = dito.pm5544()
+        result = dito.otsu_image(image=image)
+        self.assertEqual(result.dtype, image.dtype)
+        self.assertEqual(result.shape, image.shape)
+        self.assertTrue(np.all((result == 0) | (result == 255)))
+
 
 class otsu_theta_Tests(TestCase):
     def test_otsu_theta(self):
@@ -2147,6 +2201,17 @@ class otsu_theta_Tests(TestCase):
         theta = dito.otsu_theta(image=image_gray)
         self.assertIsInstance(theta, float)
         self.assertAlmostEqual(theta, 89.0)
+
+    def test_otsu_theta_n_dimensional(self):
+        image_gray = dito.as_gray(dito.pm5544())
+        theta = dito.otsu_theta(image=image_gray.reshape(4, 144, 768))
+        self.assertAlmostEqual(theta, 89.0)
+
+    def test_otsu_theta_color(self):
+        image = dito.pm5544()
+        theta = dito.otsu_theta(image=image)
+        self.assertIsInstance(theta, float)
+        self.assertEqual(theta, dito.otsu_theta(image=image.reshape(-1, 3)))
 
 
 class PaddedImageIndexer_Tests(TestCase):

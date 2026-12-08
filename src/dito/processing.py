@@ -478,77 +478,81 @@ def softmax(image: np.ndarray) -> np.ndarray:
 
 def otsu(image: np.ndarray) -> tuple[float, np.ndarray]:
     """
-    Perform Otsu thresholding on a grayscale image.
+    Perform Otsu thresholding on n-dimensional data (e.g., a grayscale image).
 
-    This function computes the optimal threshold for the input grayscale image using the Otsu method,
-    and returns the thresholded image and the computed threshold.
+    This function computes the optimal threshold for the input using the Otsu method,
+    and returns the computed threshold and the thresholded image.
+
+    The input can have any shape and is treated as a plain collection of values: one
+    threshold is computed jointly for all of its values. In particular, channels are
+    not handled specially, i.e., for a color image the threshold is computed over all
+    channels jointly.
 
     Parameters
     ----------
     image : numpy.ndarray
-        Input grayscale image to be thresholded.
+        Input image or n-dimensional array to be thresholded. Its dtype must be
+        supported by OpenCV's Otsu thresholding (e.g., `numpy.uint8`).
 
     Returns
     -------
     tuple
-        A tuple containing the threshold value and the thresholded image, both as numpy.ndarray
-        with the same shape and dtype as the input image.
-
-    Raises
-    ------
-    ValueError
-        If the input image is not grayscale.
+        A tuple `(theta, image_out)` containing the threshold value (float) and the
+        thresholded image (numpy.ndarray with the same shape and dtype as the input).
     """
-    if dito.core.is_color(image=image):
-        raise ValueError(
-            "Expected gray image but got color image for Otsu thresholding"
-        )
-    (theta, image2) = cv2.threshold(
-        src=image, thresh=-1, maxval=255, type=cv2.THRESH_BINARY | cv2.THRESH_OTSU
+    # OpenCV only supports 2D (single-channel) images -> view other data as one row
+    if image.ndim == 2:
+        image_2d = image
+    else:
+        image_2d = image.reshape(1, -1)
+
+    (theta, image_out_2d) = cv2.threshold(
+        src=image_2d, thresh=-1, maxval=255, type=cv2.THRESH_BINARY | cv2.THRESH_OTSU
     )
-    return (theta, image2)
+    image_out = image_out_2d.reshape(image.shape)
+    return (theta, image_out)
 
 
 def otsu_theta(image: np.ndarray) -> float:
     """
-    Compute the Otsu threshold for a grayscale image.
+    Compute the Otsu threshold for n-dimensional data (e.g., a grayscale image).
 
-    This function computes the optimal threshold for the input grayscale image using the Otsu method,
-    and returns only the threshold value.
+    This function computes the optimal threshold for the input using the Otsu method,
+    and returns only the threshold value. See `otsu` for details.
 
     Parameters
     ----------
     image : numpy.ndarray
-        Input grayscale image.
+        Input image or n-dimensional array.
 
     Returns
     -------
     float
         The computed threshold value.
     """
-    (theta, image2) = otsu(image=image)
+    (theta, image_out) = otsu(image=image)
     return theta
 
 
 def otsu_image(image: np.ndarray) -> np.ndarray:
     """
-    Threshold a grayscale image using the Otsu method.
+    Threshold n-dimensional data (e.g., a grayscale image) using the Otsu method.
 
-    This function computes the optimal threshold for the input grayscale image using the Otsu method,
-    and returns the thresholded image.
+    This function computes the optimal threshold for the input using the Otsu method,
+    and returns the thresholded image. See `otsu` for details.
 
     Parameters
     ----------
     image : numpy.ndarray
-        Input grayscale image to be thresholded.
+        Input image or n-dimensional array to be thresholded.
 
     Returns
     -------
     numpy.ndarray
         The thresholded image, as a numpy.ndarray with the same shape and dtype as the input image.
     """
-    (theta, image2) = otsu(image=image)
-    return image2
+    (theta, image_out) = otsu(image=image)
+    return image_out
 
 
 #
