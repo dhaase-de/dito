@@ -191,3 +191,43 @@ def to_PySide6_QPixmap(
 
     q_image = to_PySide6_QImage(image)
     return PySide6.QtGui.QPixmap(q_image)
+
+
+#
+# PyTorch
+#
+
+
+def dcn(tensor: "torch.Tensor | np.ndarray") -> np.ndarray:  # noqa: F821
+    """
+    Convert a PyTorch tensor to a NumPy array via `.detach().cpu().numpy()` ("dcn").
+
+    PyTorch is not imported by this function, so it is not required to be installed.
+    NumPy arrays are returned unchanged (without copying), which allows to use this
+    function for inputs that may be either tensors or arrays.
+
+    Parameters
+    ----------
+    tensor : torch.Tensor or numpy.ndarray
+        The tensor to convert.
+
+    Returns
+    -------
+    numpy.ndarray
+        The NumPy array representation of the tensor. For tensors on the CPU, it shares
+        its memory with the tensor.
+
+    Raises
+    ------
+    TypeError
+        If the given object is neither a NumPy array nor a PyTorch tensor.
+    """
+    if isinstance(tensor, np.ndarray):
+        return tensor
+
+    # check explicitly (instead of letting the attribute access fail) for a clear error
+    if not all(hasattr(tensor, name) for name in ("detach", "cpu", "numpy")):
+        raise TypeError(
+            f"Argument 'tensor' must be a PyTorch tensor or a NumPy array, but is '{type(tensor)}'"
+        )
+    return tensor.detach().cpu().numpy()

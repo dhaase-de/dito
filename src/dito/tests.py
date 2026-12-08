@@ -824,6 +824,59 @@ class resolve_cv2_constant_wrappers_Tests(TestCase):
         self.assertTrue(np.any(image > 0))
 
 
+class dcn_Tests(TestCase):
+    class FakeTensor:
+        """
+        Minimal stand-in for a PyTorch tensor (which is not a dependency of dito) which
+        records the calls made on it.
+        """
+
+        def __init__(self, array, calls=None):
+            self.array = array
+            self.calls = [] if calls is None else calls
+
+        def detach(self):
+            self.calls.append("detach")
+            return self
+
+        def cpu(self):
+            self.calls.append("cpu")
+            return self
+
+        def numpy(self):
+            self.calls.append("numpy")
+            return self.array
+
+    def test_dcn_call_chain(self):
+        array = np.arange(6, dtype=np.float32).reshape(2, 3)
+        tensor = self.FakeTensor(array)
+        result = dito.dcn(tensor)
+        self.assertIs(result, array)
+        self.assertEqual(tensor.calls, ["detach", "cpu", "numpy"])
+
+    def test_dcn_ndarray_passthrough(self):
+        array = np.arange(6, dtype=np.float32).reshape(2, 3)
+        self.assertIs(dito.dcn(array), array)
+
+    def test_dcn_raise_on_invalid_type(self):
+        for obj in (None, 1, "abc", [1, 2, 3], object()):
+            with self.subTest(obj=obj):
+                with self.assertRaises(TypeError):
+                    dito.dcn(obj)
+
+    def test_dcn_torch(self):
+        try:
+            import torch
+        except ImportError:
+            self.skipTest("PyTorch is not installed")
+
+        tensor = torch.arange(6, dtype=torch.float32).reshape(2, 3).requires_grad_()
+        result = dito.dcn(tensor * 2.0)
+        self.assertIsInstance(result, np.ndarray)
+        self.assertEqual(result.dtype, np.float32)
+        self.assertTrue(np.array_equal(result, np.arange(6).reshape(2, 3) * 2.0))
+
+
 class decode_Tests(PM5544FileMixin, TestCase):
     def test_decode_default(self):
         with open(self.image_filename, "rb") as f:
